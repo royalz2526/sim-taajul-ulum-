@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sistem Informasi Akademik &amp; Kedisiplinan Santri - Ponpes Taajul Ulum</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --brand:#0f766e;--brand-2:#14b8a6;--brand-dark:#0b3d3a;--brand-soft:#e6f6f3;
+      --gold:#f5b942;--gold-dark:#b7791f;
+      --bg:#f4f7f8;--card:#ffffff;--text:#0f172a;--muted:#64748b;--line:#e5ebef;
+      --danger:#dc2626;--radius:16px;--shadow:0 1px 2px rgba(15,23,42,.04),0 10px 30px rgba(15,23,42,.05);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;color:var(--text);background:radial-gradient(1000px 460px at 90% -8%,#d4f1ec 0%,transparent 60%),var(--bg) fixed}
+    button,input,select,textarea{font:inherit}
+    button{cursor:pointer}
+    .hidden{display:none!important}
+
+    /* Login */
+    .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+      background:radial-gradient(700px 420px at 15% 10%,#1aa294 0%,transparent 60%),linear-gradient(135deg,#0b3d3a 0%,#0f766e 100%)}
+    .login-card{background:#fff;width:100%;max-width:420px;padding:32px;border-radius:24px;box-shadow:0 28px 65px rgba(2,32,30,.35)}
+    .brand-logo{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:18px;color:var(--brand-dark);background:linear-gradient(135deg,#ffd979,#f5b942)}
+    .field{margin-bottom:14px}
+    label{display:block;font-size:12px;font-weight:700;margin-bottom:6px;color:#334155}
+    input,select,textarea{width:100%;padding:10px 12px;border:1px solid #d7e0e6;border-radius:10px;background:#fff;outline:none}
+    input:focus,select:focus,textarea:focus{border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(20,184,166,.15)}
+
+    /* Buttons */
+    .btn{padding:9px 15px;border:0;border-radius:10px;font-weight:700;font-size:13px;transition:.15s}
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+    .primary{background:linear-gradient(135deg,var(--brand),#0e9488);color:#fff}
+    .secondary{background:var(--brand-soft);color:var(--brand)}
+    .danger{background:#fee2e2;color:#b91c1c}
+    .full{width:100%;padding:12px}
+
+    /* Layout */
+    .sidebar{width:252px;color:#fff;position:fixed;inset:0 auto 0 0;padding:20px 12px;overflow-y:auto;display:flex;flex-direction:column;background:linear-gradient(180deg,#0b3d3a 0%,#0f766e 100%)}
+    .nav-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;background:transparent;border:0;border-radius:11px;color:#cfe9e5;font-size:13px;font-weight:600;margin-bottom:3px}
+    .nav-btn:hover{background:rgba(255,255,255,.1);color:#fff}
+    .nav-btn.active{background:rgba(255,255,255,.18);color:#fff}
+    .main{margin-left:252px;padding:22px 28px;min-height:100vh}
+    .topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+    .topbar h2{margin:0;color:var(--brand-dark);font-size:22px;font-weight:800}
+    .clock-chip{background:#fff;border:1px solid var(--line);padding:7px 14px;border-radius:12px;font-size:12px;font-weight:700;color:var(--brand-dark);box-shadow:var(--shadow)}
+    .user-chip{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);padding:6px 14px 6px 7px;border-radius:999px;box-shadow:var(--shadow)}
+    .avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff;background:var(--brand)}
+
+    /* Cards & Tables */
+    .card{background:var(--card);padding:20px;border-radius:var(--radius);border:1px solid var(--line);box-shadow:var(--shadow);margin-bottom:18px}
+    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+    .stat{background:#fff;padding:16px 18px;border-radius:var(--radius);border:1px solid var(--line);border-left:5px solid var(--brand);box-shadow:var(--shadow)}
+    .stat small{color:var(--muted);font-weight:600;font-size:12px}
+    .stat strong{display:block;font-size:24px;color:var(--brand-dark);margin-top:6px;font-weight:800}
+    .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .head-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+    .head-row h3{margin:0;font-size:16px;font-weight:800}
+    .table-wrap{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+    th,td{padding:10px 11px;border-bottom:1px solid #edf1f5;text-align:left}
+    th{background:#f1f6f6;color:#475569;font-size:11px;font-weight:800;text-transform:uppercase}
+    .badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#15803d}
+    .badge.off{background:#fee2e2;color:#b91c1c}
+    .badge.warn{background:#fef3c7;color:#b45309}
+    .notice{padding:11px 14px;background:#ecfdf5;border-left:4px solid var(--brand-2);border-radius:10px;font-size:13px;margin-bottom:14px;color:#115e59}
+    .notice.err{background:#fef2f2;border-left-color:#ef4444;color:#b91c1c}
+    .profil-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+    .profil-foto{width:90px;height:110px;border-radius:12px;object-fit:cover;border:2px solid var(--line);background:#f1f5f9}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+
+    @media(max-width:900px){
+      .sidebar{width:100%;position:relative;flex-direction:row;overflow-x:auto;padding:10px;gap:6px;align-items:center}
+      .sidebar .brand-head{display:none}
+      .nav-btn{width:auto;white-space:nowrap;margin:0;padding:8px 12px;font-size:12px}
+      .main{margin-left:0;padding:16px}
+      .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .grid-2{grid-template-columns:1fr}
+    }
+    @media print{
+      .sidebar,.topbar,.no-print{display:none!important}
+      .main{margin:0;padding:0}
+      .card,.stat{box-shadow:none;border:1px solid #cbd5e1}
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage" class="login-wrap">
+  <div class="login-card">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px">
+      <div class="brand-logo">TU</div>
+      <div>
+        <div style="font-weight:800;font-size:18px;color:var(--brand-dark)">Ponpes Taajul Ulum</div>
+        <div style="font-size:12px;font-weight:700;color:var(--gold-dark)">SISTEM AKADEMIK &amp; KEDISIPLINAN</div>
+      </div>
+    </div>
+    <p style="font-size:13px;color:var(--muted);margin:0 0 18px">Masuk menggunakan akun <strong>Admin, Guru, Wali Santri,</strong> atau <strong>Absentor</strong>.</p>
+    <form id="loginForm">
+      <div class="field"><label>Username / No. HP</label><input id="loginUser" required placeholder="Contoh: admin atau 0812xxx"></div>
+      <div class="field"><label>Password</label><input id="loginPass" type="password" required placeholder="Masukkan password"></div>
+      <div id="loginErr" class="notice err hidden"></div>
+      <button class="btn primary full" id="btnLogin">Masuk Aplikasi</button>
+    </form>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+  <aside class="sidebar">
+    <div class="brand-head" style="display:flex;align-items:center;gap:10px;padding:4px 8px 18px">
+      <div class="brand-logo" style="width:38px;height:38px;font-size:15px">TU</div>
+      <div><div style="font-weight:800;font-size:14px">Taajul Ulum</div><div style="font-size:10px;color:var(--gold);font-weight:700">SIM SANTRI</div></div>
+    </div>
+    <div id="navMenu"></div>
+    <button class="nav-btn" style="margin-top:auto;color:#fecaca" onclick="keluar()">Keluar</button>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h2 id="pageTitle">Dashboard</h2>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <div class="clock-chip" id="liveClock">--:--:--</div>
+        <div class="user-chip">
+          <div class="avatar" id="uAvatar">A</div>
+          <div><div id="uName" style="font-size:12.5px;font-weight:700">User</div><div id="uRole" style="font-size:10px;color:var(--gold-dark);font-weight:800">ADMIN</div></div>
+        </div>
+      </div>
+    </header>
+    <div id="pageContent"></div>
+  </main>
+</div>
+
+<script>
+// ===== KONFIGURASI API BACKEND (APPS SCRIPT BARU) =====
+const API_URL = 'https://script.google.com/macros/s/AKfycbx2_3_TNe3WfP9fdr72YxTo8SXcxjzAGN5jSac9dlL-k3oY0vo7MdhqB5s90Ng0NHTz/exec';
+
+function api(action, args = []) {
+  return fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: action, args: args })
+  })
+  .then(r => r.json())
+  .then(j => {
+    if (!j.ok) throw new Error(j.error || 'Terjadi kesalahan server.');
+    return j.data;
+  });
+}
+
+let TOKEN = localStorage.getItem('tu_token') || '';
+let USER = null;
+let SANTRI = [];
+let MASTER = { guru: [], kelas: [], mapel: [] };
+const el = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+const today = () => new Date().toISOString().slice(0, 10);
+
+/* Jam & Tanggal Real-Time */
+function startClock() {
+  const upd = () => {
+    const d = new Date();
+    const tgl = d.toLocaleDateString('id-ID', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+    const jam = d.toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+    if (el('liveClock')) el('liveClock').textContent = tgl + ' • ' + jam;
+  };
+  upd(); setInterval(upd, 1000);
+}
+startClock();
+
+/* Login & Sesi */
+el('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = el('btnLogin'); btn.disabled = true; btn.textContent = 'Memproses...';
+  el('loginErr').classList.add('hidden');
+  try {
+    const res = await api('loginUser', [el('loginUser').value.trim(), el('loginPass').value]);
+    TOKEN = res.token; USER = res;
+    localStorage.setItem('tu_token', TOKEN);
+    initApp();
+  } catch (err) {
+    el('loginErr').textContent = err.message;
+    el('loginErr').classList.remove('hidden');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Masuk Aplikasi';
+  }
+});
+
+async function cekSesi() {
+  if (!TOKEN) return;
+  try {
+    USER = await api('getSession', [TOKEN]);
+    initApp();
+  } catch {
+    TOKEN = ''; localStorage.removeItem('tu_token');
+  }
+}
+
+function keluar() {
+  if (!confirm('Keluar dari aplikasi?')) return;
+  api('logoutUser', [TOKEN]).catch(() => {});
+  TOKEN = ''; USER = null; localStorage.removeItem('tu_token');
+  el('app').classList.add('hidden'); el('loginPage').classList.remove('hidden');
+}
+
+function initApp() {
+  el('loginPage').classList.add('hidden'); el('app').classList.remove('hidden');
+  el('uName').textContent = USER.nama; el('uRole').textContent = USER.role;
+  el('uAvatar').textContent = (USER.nama || 'U')[0].toUpperCase();
+
+  const menus = {
+    ADMIN: [
+      ['dashboard','Dashboard'], ['santri','Data Santri'], ['guru','Guru & Kelas'],
+      ['absensi','Absensi Santri & Guru'], ['qr','Scan QR'], ['penilaian','Penilaian 4 Aspek'],
+      ['pelanggaran','Pelanggaran & Skorsing'], ['prestasi','Prestasi'], ['bayaran','Bayaran Bulanan'],
+      ['laporan','Laporan PDF/Excel']
+    ],
+    GURU: [
+      ['dashboard','Dashboard'], ['santri','Data Santri'], ['absensi','Absensi Santri'],
+      ['penilaian','Penilaian 4 Aspek'], ['pelanggaran','Pelanggaran & Skorsing'], ['prestasi','Prestasi']
+    ],
+    ABSENTOR: [
+      ['dashboard','Dashboard'], ['absensi','Absensi Santri & Guru'], ['qr','Scan QR']
+    ],
+    WALI: [
+      ['dashboard','Ringkasan Anak'], ['santri','Profil & Riwayat Anak']
+    ]
+  };
+  const list = menus[USER.role] || menus.WALI;
+  el('navMenu').innerHTML = list.map(([id, label], i) =>
+    `<button class="nav-btn ${i===0?'active':''}" data-p="${id}" onclick="buka('${id}',this)">${label}</button>`
+  ).join('');
+  buka(list[0][0]);
+}
+
+function buka(page, btn) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const titles = {
+    dashboard:'Dashboard', santri:'Data Santri & Profil', guru:'Data Guru & Kelas',
+    absensi:'Absensi Santri & Guru', qr:'Pemindai QR Absensi', penilaian:'Penilaian 4 Aspek',
+    pelanggaran:'Pelanggaran & Skorsing', prestasi:'Prestasi Santri', bayaran:'Bayaran Bulanan', laporan:'Laporan & Export'
+  };
+  el('pageTitle').textContent = titles[page] || page;
+  if (page==='dashboard') renderDashboard();
+  else if (page==='santri') renderSantri();
+  else if (page==='guru') renderGuru();
+  else if (page==='absensi') renderAbsensi();
+  else if (page==='qr') renderQr();
+  else if (page==='penilaian') renderPenilaian();
+  else if (page==='pelanggaran') renderPelanggaran();
+  else if (page==='prestasi') renderPrestasi();
+  else if (page==='bayaran') renderBayaran();
+  else if (page==='laporan') renderLaporan();
+}
+
+/* ---------- 1. DASHBOARD ---------- */
+async function renderDashboard() {
+  el('pageContent').innerHTML = '<div class="card">Memuat ringkasan...</div>';
+  try {
+    const d = await api('dashboardData', [TOKEN]);
+    let html = `
+      <div class="stats">
+        <div class="stat"><small>Total Santri Aktif</small><strong>${d.totalSantri}</strong></div>
+        <div class="stat" style="border-left-color:var(--gold)"><small>Putra / Putri</small><strong>${d.putra} / ${d.putri}</strong></div>
+        <div class="stat" style="border-left-color:#6366f1"><small>Jumlah Guru</small><strong>${d.totalGuru}</strong></div>
+        <div class="stat" style="border-left-color:#16a34a"><small>Rata-rata Nilai Akhir</small><strong>${d.rataNilaiAkhir}</strong></div>
+        <div class="stat"><small>Hadir Hari Ini</small><strong>${d.absensiHariIni.hadir}</strong></div>
+        <div class="stat" style="border-left-color:#ef4444"><small>Total Pelanggaran (${d.pelanggaranAktif} Aktif)</small><strong>${d.totalPelanggaran}</strong></div>
+        <div class="stat" style="border-left-color:#0ea5e9"><small>Total Prestasi</small><strong>${d.totalPrestasi}</strong></div>
+        <div class="stat" style="border-left-color:#f59e0b"><small>Berisiko Tidak Naik</small><strong>${d.berisikoTidakNaik.length}</strong></div>
+      </div>
+      <div class="card">
+        <div class="head-row"><h3>Santri Berisiko Tidak Naik Kelas (Semester ${esc(d.semesterAktif)})</h3></div>
+        <div class="table-wrap"><table><thead><tr><th>NIS</th><th>Nama</th><th>Kelas</th><th>Akhlak</th><th>Absensi</th><th>Akademik</th><th>Muhafadzoh</th><th>Nilai Akhir</th></tr></thead><tbody>
+        ${d.berisikoTidakNaik.length ? d.berisikoTidakNaik.map(r => `<tr><td>${esc(r.nis)}</td><td>${esc(r.nama)}</td><td>${esc(r.kelas)}</td><td>${r.akhlakAkhir}</td><td>${r.nilaiAbsensi}</td><td>${r.nilaiAkademik}</td><td>${r.nilaiMuhafadzoh}</td><td><span class="badge off">${r.nilaiAkhir}</span></td></tr>`).join('') : '<tr><td colspan="8">Tidak ada santri yang berisiko. Alhamdulillah.</td></tr>'}
+        </tbody></table></div>
+      </div>`;
+    el('pageContent').innerHTML = html;
+  } catch (e) { el('pageContent').innerHTML = `<div class="notice err">${esc(e.message)}</div>`; }
+}
+
+/* ---------- 2. DATA SANTRI & PROFIL LENGKAP ---------- */
+async function renderSantri() {
+  el('pageContent').innerHTML = '<div class="card">Memuat data santri...</div>';
+  SANTRI = await api('ambilDataSantri', [TOKEN]);
+  const isAdmin = USER.role === 'ADMIN';
+  let form = isAdmin ? `
+    <div class="card no-print">
+      <div class="head-row"><h3>Tambah / Ubah Santri</h3></div>
+      <form id="fSantri">
+        <div class="grid-2">
+          <div class="field"><label>NIS *</label><input id="sNis" required></div>
+          <div class="field"><label>Nama Lengkap *</label><input id="sNama" required></div>
+          <div class="field"><label>Jenis Kelamin</label><select id="sJk"><option>Laki-laki</option><option>Perempuan</option></select></div>
+          <div class="field"><label>TTL</label><input id="sTtl" placeholder="Kota, DD-MM-YYYY"></div>
+          <div class="field"><label>Kelas *</label><input id="sKelas" required></div>
+          <div class="field"><label>Tahun Masuk</label><input id="sThn" value="2026"></div>
+          <div class="field"><label>Nama Wali</label><input id="sWali"></div>
+          <div class="field"><label>No. HP Wali</label><input id="sHp"></div>
+          <div class="field"><label>URL Foto Santri (opsional)</label><input id="sFoto" placeholder="https://..."></div>
+          <div class="field"><label>Alamat Lengkap</label><input id="sAlamat"></div>
+        </div>
+        <button class="btn primary">Simpan Santri</button>
+      </form>
+    </div>` : '';
+  el('pageContent').innerHTML = form + `
+    <div class="card">
+      <div class="head-row"><h3>Daftar Santri (${SANTRI.length})</h3><input id="sCari" style="max-width:260px" placeholder="Cari NIS / Nama..." oninput="filterSantri()"></div>
+      <div id="sTbl" class="table-wrap"></div>
+    </div>`;
+  if (isAdmin) el('fSantri').onsubmit = async e => {
+    e.preventDefault();
+    const msg = await api('simpanSantri', [TOKEN, {
+      NIS: el('sNis').value, NAMA: el('sNama').value, JK: el('sJk').value, TTL: el('sTtl').value,
+      KELAS: el('sKelas').value, TAHUN_MASUK: el('sThn').value, NAMA_WALI: el('sWali').value,
+      HP_WALI: el('sHp').value, PHOTO_URL: el('sFoto').value, ALAMAT: el('sAlamat').value, STATUS: 'AKTIF'
+    }]);
+    alert(msg); renderSantri();
+  };
+  filterSantri();
+}
+
+function filterSantri() {
+  const q = (el('sCari')?.value || '').toLowerCase();
+  const rows = SANTRI.filter(s => String(s.NIS).toLowerCase().includes(q) || String(s.NAMA).toLowerCase().includes(q));
+  el('sTbl').innerHTML = `<table><thead><tr><th>NIS</th><th>Nama</th><th>JK</th><th>Kelas</th><th>Wali</th><th>HP</th><th>Aksi</th></tr></thead><tbody>
+    ${rows.map(s => `<tr><td>${esc(s.NIS)}</td><td>${esc(s.NAMA)}</td><td>${esc(s.JK)}</td><td>${esc(s.KELAS)}</td><td>${esc(s.NAMA_WALI)}</td><td>${esc(s.HP_WALI)}</td>
+    <td><button class="btn secondary" onclick="bukaProfil('${esc(s.NIS)}')">Profil &amp; Riwayat</button></td></tr>`).join('')}
+  </tbody></table>`;
+}
+
+async function bukaProfil(nis) {
+  el('pageContent').innerHTML = '<div class="card">Memuat profil santri...</div>';
+  const p = await api('ambilProfilSantri', [TOKEN, nis, '']);
+  const id = p.identitas, n = p.ringkasanNilai;
+  el('pageContent').innerHTML = `
+    <div class="card">
+      <div class="head-row no-print"><button class="btn secondary" onclick="renderSantri()">&larr; Kembali</button><button class="btn primary" onclick="window.print()">Cetak Profil PDF</button></div>
+      <div class="profil-head">
+        <img class="profil-foto" src="${esc(id.PHOTO_URL || 'https://via.placeholder.com/90x110?text=Foto')}" alt="Foto">
+        <div>
+          <h3 style="margin:0">${esc(id.NAMA)}</h3>
+          <div style="font-size:13px;color:var(--muted);margin-top:4px">NIS: ${esc(id.NIS)} • Kelas: ${esc(id.KELAS)} • ${esc(id.JK)} • TTL: ${esc(id.TTL || '-')}</div>
+          <div style="font-size:13px;color:var(--muted)">Wali: ${esc(id.NAMA_WALI || '-')} (${esc(id.HP_WALI || '-')}) • Alamat: ${esc(id.ALAMAT || '-')}</div>
+          <div style="margin-top:8px"><span class="badge ${n.statusNaik==='MEMENUHI'?'':'off'}">Nilai Akhir: ${n.nilaiAkhir} (${n.statusNaik})</span></div>
+        </div>
+      </div>
+      <div class="stats" style="margin-bottom:14px">
+        <div class="stat"><small>Akhlak (30%)</small><strong>${n.akhlakAkhir}</strong><small>-${n.penguranganPoin} poin</small></div>
+        <div class="stat"><small>Absensi (30%)</small><strong>${n.nilaiAbsensi}</strong><small>${n.hadir}/${n.totalAbsensi}</small></div>
+        <div class="stat"><small>Akademik (20%)</small><strong>${n.nilaiAkademik}</strong></div>
+        <div class="stat"><small>Muhafadzoh (20%)</small><strong>${n.nilaiMuhafadzoh}</strong></div>
+      </div>
+      <div class="grid-2">
+        <div><h4>Riwayat Prestasi (${p.prestasi.length})</h4><ul>${p.prestasi.map(x=>`<li>${esc(x.TANGGAL)} - ${esc(x.JUDUL)} (${esc(x.TINGKAT)})</li>`).join('') || '<li>Belum ada</li>'}</ul></div>
+        <div><h4>Riwayat Pelanggaran (${p.pelanggaran.length})</h4><ul>${p.pelanggaran.map(x=>`<li>${esc(x.TANGGAL)} - ${esc(x.JENIS)} (-${x.POIN} poin) [${esc(x.STATUS_HUKUMAN)}]</li>`).join('') || '<li>Belum ada</li>'}</ul></div>
+        <div><h4>Riwayat Nilai Akademik (${p.nilaiAkademik.length})</h4><ul>${p.nilaiAkademik.map(x=>`<li>${esc(x.MAPEL)}: <strong>${x.NILAI}</strong> (${esc(x.SEMESTER)})</li>`).join('') || '<li>Belum ada</li>'}</ul></div>
+        <div><h4>Riwayat Muhafadzoh (${p.muhafadzoh.length})</h4><ul>${p.muhafadzoh.map(x=>`<li>${esc(x.TANGGAL)} - Setoran: ${x.SETORAN_MINGGUAN}, Predikat: <strong>${esc(x.PREDIKAT)}</strong></li>`).join('') || '<li>Belum ada</li>'}</ul></div>
+      </div>
+    </div>`;
+}
+
+/* ---------- 3. GURU & KELAS ---------- */
+async function renderGuru() {
+  MASTER = await api('ambilMaster', [TOKEN]);
+  el('pageContent').innerHTML = `
+    <div class="card"><h3>Tambah Guru</h3>
+      <form id="fGuru" class="grid-2">
+        <div class="field"><label>Nama Guru *</label><input id="gNama" required></div>
+        <div class="field"><label>No. HP</label><input id="gHp"></div>
+        <div class="field"><label>Mata Pelajaran</label><input id="gMapel"></div>
+        <div class="field"><label>Kelas Tugas</label><input id="gKelas"></div>
+        <div><button class="btn primary">Simpan Guru</button></div>
+      </form>
+    </div>
+    <div class="card"><h3>Daftar Guru</h3><div class="table-wrap"><table><thead><tr><th>Nama</th><th>No. HP</th><th>Mapel</th><th>Kelas Tugas</th></tr></thead><tbody>
+      ${MASTER.guru.map(g=>`<tr><td>${esc(g.NAMA)}</td><td>${esc(g.NO_HP)}</td><td>${esc(g.MAPEL)}</td><td>${esc(g.KELAS_TUGAS)}</td></tr>`).join('')}
+    </tbody></table></div></div>`;
+  el('fGuru').onsubmit = async e => {
+    e.preventDefault();
+    alert(await api('simpanGuru', [TOKEN, { NAMA: el('gNama').value, NO_HP: el('gHp').value, MAPEL: el('gMapel').value, KELAS_TUGAS: el('gKelas').value }]));
+    renderGuru();
+  };
+}
+
+/* ---------- 4. ABSENSI SANTRI & GURU ---------- */
+async function renderAbsensi() {
+  SANTRI = await api('ambilDataSantri', [TOKEN]);
+  MASTER = await api('ambilMaster', [TOKEN]);
+  el('pageContent').innerHTML = `
+    <div class="card"><h3>Absensi Harian Santri (Otomatis Jam Sistem)</h3>
+      <form id="fAbsS" class="grid-2">
+        <div class="field"><label>Santri</label><select id="aNis">${SANTRI.map(s=>`<option value="${esc(s.NIS)}|${esc(s.KELAS)}">${esc(s.NAMA)} (${esc(s.KELAS)})</option>`).join('')}</select></div>
+        <div class="field"><label>Status</label><select id="aStat"><option>HADIR</option><option>IZIN</option><option>SAKIT</option><option>ALPA</option></select></div>
+        <div class="field"><label>Keterangan</label><input id="aKet"></div>
+        <div class="field"><label>Tanggal</label><input type="date" id="aTgl" value="${today()}"></div>
+        <div><button class="btn primary">Simpan Absensi Santri</button></div>
+      </form>
+    </div>
+    ${USER.role==='ADMIN'||USER.role==='ABSENTOR' ? `<div class="card"><h3>Absensi Guru</h3>
+      <form id="fAbsG" class="grid-2">
+        <div class="field"><label>Guru</label><select id="agGuru">${MASTER.guru.map(g=>`<option value="${esc(g.ID)}|${esc(g.NAMA)}">${esc(g.NAMA)}</option>`).join('')}</select></div>
+        <div class="field"><label>Status</label><select id="agStat"><option>HADIR</option><option>IZIN</option><option>SAKIT</option></select></div>
+        <div class="field"><label>Mode</label><select id="agMode"><option value="MASUK">Jam Masuk</option><option value="KELUAR">Jam Keluar</option></select></div>
+        <div class="field"><label>Tanggal</label><input type="date" id="agTgl" value="${today()}"></div>
+        <div><button class="btn primary">Catat Absensi Guru</button></div>
+      </form>
+    </div>` : ''}`;
+  el('fAbsS').onsubmit = async e => {
+    e.preventDefault();
+    const [nis, kelas] = el('aNis').value.split('|');
+    alert(await api('simpanAbsensiSantri', [TOKEN, { NIS: nis, KELAS: kelas, STATUS: el('aStat').value, KETERANGAN: el('aKet').value, TANGGAL: el('aTgl').value }]));
+  };
+  if (el('fAbsG')) el('fAbsG').onsubmit = async e => {
+    e.preventDefault();
+    const [id, nama] = el('agGuru').value.split('|');
+    alert(await api('simpanAbsensiGuru', [TOKEN, { ID_GURU: id, NAMA_GURU: nama, STATUS: el('agStat').value, MODE: el('agMode').value, TANGGAL: el('agTgl').value }]));
+  };
+}
+
+/* ---------- 5. SCAN QR LANGSUNG ---------- */
+let qrStream = null;
+function renderQr() {
+  el('pageContent').innerHTML = `
+    <div class="card"><h3>Pemindai QR Absensi</h3>
+      <p style="font-size:13px;color:var(--muted)">Kamera belakang HP aktif langsung di GitHub Pages (HTTPS).</p>
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <button class="btn primary" onclick="mulaiQr()">Mulai Kamera</button>
+        <button class="btn secondary" onclick="stopQr()">Hentikan</button>
+      </div>
+      <video id="qrVid" style="width:100%;max-width:380px;border-radius:12px;background:#000" playsinline></video>
+      <canvas id="qrCvs" class="hidden"></canvas>
+      <div id="qrRes" class="notice hidden" style="margin-top:12px"></div>
+    </div>`;
+}
+async function mulaiQr() {
+  try {
+    qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    const v = el('qrVid'); v.srcObject = qrStream; await v.play();
+    const loop = () => {
+      if (!qrStream) return;
+      if (v.readyState >= 2) {
+        const c = el('qrCvs'); c.width = v.videoWidth; c.height = v.videoHeight;
+        const ctx = c.getContext('2d'); ctx.drawImage(v, 0, 0);
+        const code = jsQR(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+        if (code && code.data) {
+          el('qrRes').textContent = 'QR Terbaca: ' + code.data; el('qrRes').classList.remove('hidden');
+          api('simpanAbsensiSantri', [TOKEN, { NIS: code.data.trim(), KELAS: '', STATUS: 'HADIR', KETERANGAN: 'QR Scan' }])
+            .then(m => { el('qrRes').textContent = m; }).catch(err => { el('qrRes').textContent = err.message; });
+          stopQr(); return;
+        }
+      }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  } catch (e) { alert('Gagal membuka kamera: ' + e.message); }
+}
+function stopQr() { if (qrStream) { qrStream.getTracks().forEach(t => t.stop()); qrStream = null; } }
+
+/* ---------- 6. PENILAIAN 4 ASPEK ---------- */
+async function renderPenilaian() {
+  SANTRI = await api('ambilDataSantri', [TOKEN]);
+  const opt = SANTRI.map(s => `<option value="${esc(s.NIS)}|${esc(s.KELAS)}">${esc(s.NAMA)} (${esc(s.KELAS)})</option>`).join('');
+  el('pageContent').innerHTML = `
+    <div class="grid-2">
+      <div class="card"><h3>A. Nilai Akhlak (30%)</h3>
+        <form id="fAkhlak">
+          <div class="field"><label>Santri</label><select id="akNis">${opt}</select></div>
+          <div class="field"><label>Nilai Awal (0-100)</label><input type="number" id="akAwal" value="100" min="0" max="100"></div>
+          <button class="btn primary">Simpan Akhlak</button>
+        </form>
+      </div>
+      <div class="card"><h3>C. Nilai Akademik (20%)</h3>
+        <form id="fAkad">
+          <div class="field"><label>Santri</label><select id="adNis">${opt}</select></div>
+          <div class="field"><label>Mata Pelajaran</label><input id="adMapel" required></div>
+          <div class="field"><label>Nilai Ujian (0-100)</label><input type="number" id="adNil" min="0" max="100" required></div>
+          <button class="btn primary">Simpan Nilai Akademik</button>
+        </form>
+      </div>
+      <div class="card"><h3>D. Muhafadzoh (20%)</h3>
+        <form id="fMuh">
+          <div class="field"><label>Santri</label><select id="mhNis">${opt}</select></div>
+          <div class="field"><label>Jumlah Setoran Mingguan</label><input type="number" id="mhSet" value="0"></div>
+          <div class="field"><label>Predikat Akhirusdanah</label><select id="mhPred"><option>JAYYID</option><option>MUTAWASSITH</option><option>RODI'</option></select></div>
+          <button class="btn primary">Simpan Muhafadzoh</button>
+        </form>
+      </div>
+    </div>`;
+  el('fAkhlak').onsubmit = async e => { e.preventDefault(); const [nis] = el('akNis').value.split('|'); alert(await api('simpanNilaiAkhlak', [TOKEN, { NIS: nis, NILAI_AWAL: el('akAwal').value }])); };
+  el('fAkad').onsubmit = async e => { e.preventDefault(); const [nis, kelas] = el('adNis').value.split('|'); alert(await api('simpanNilaiAkademik', [TOKEN, { NIS: nis, KELAS: kelas, MAPEL: el('adMapel').value, NILAI: el('adNil').value }])); };
+  el('fMuh').onsubmit = async e => { e.preventDefault(); const [nis, kelas] = el('mhNis').value.split('|'); alert(await api('simpanMuhafadzoh', [TOKEN, { NIS: nis, KELAS: kelas, SETORAN_MINGGUAN: el('mhSet').value, PREDIKAT: el('mhPred').value }])); };
+}
+
+/* ---------- 7. PELANGGARAN & SKORSING ---------- */
+async function renderPelanggaran() {
+  SANTRI = await api('ambilDataSantri', [TOKEN]);
+  el('pageContent').innerHTML = `<div class="card"><h3>Catat Pelanggaran &amp; Skorsing Poin</h3>
+    <form id="fPel" class="grid-2">
+      <div class="field"><label>Santri</label><select id="pNis">${SANTRI.map(s=>`<option value="${esc(s.NIS)}|${esc(s.KELAS)}">${esc(s.NAMA)} (${esc(s.KELAS)})</option>`).join('')}</select></div>
+      <div class="field"><label>Jenis Pelanggaran</label><input id="pJenis" required></div>
+      <div class="field"><label>Poin Pengurangan</label><input type="number" id="pPoin" value="10" min="0" max="100" required></div>
+      <div class="field"><label>Status Hukuman</label><select id="pStat"><option>SEDANG MENJALANKAN</option><option>SELESAI</option></select></div>
+      <div class="field"><label>Deskripsi</label><input id="pDesk"></div>
+      <div class="field"><label>Tindak Lanjut</label><input id="pTl"></div>
+      <div><button class="btn primary">Simpan Pelanggaran</button></div>
+    </form></div>`;
+  el('fPel').onsubmit = async e => {
+    e.preventDefault();
+    const [nis, kelas] = el('pNis').value.split('|');
+    alert(await api('simpanPelanggaran', [TOKEN, { NIS: nis, KELAS: kelas, JENIS: el('pJenis').value, POIN: el('pPoin').value, STATUS_HUKUMAN: el('pStat').value, DESKRIPSI: el('pDesk').value, TINDAK_LANJUT: el('pTl').value }]));
+  };
+}
+
+/* ---------- 8. PRESTASI ---------- */
+async function renderPrestasi() {
+  SANTRI = await api('ambilDataSantri', [TOKEN]);
+  el('pageContent').innerHTML = `<div class="card"><h3>Catat Prestasi Santri</h3>
+    <form id="fPres" class="grid-2">
+      <div class="field"><label>Santri</label><select id="prNis">${SANTRI.map(s=>`<option value="${esc(s.NIS)}|${esc(s.KELAS)}">${esc(s.NAMA)} (${esc(s.KELAS)})</option>`).join('')}</select></div>
+      <div class="field"><label>Judul Prestasi</label><input id="prJudul" required></div>
+      <div class="field"><label>Tingkat</label><select id="prTkt"><option>Pesantren</option><option>Kecamatan</option><option>Kabupaten</option><option>Provinsi</option><option>Nasional</option></select></div>
+      <div class="field"><label>Keterangan</label><input id="prKet"></div>
+      <div><button class="btn primary">Simpan Prestasi</button></div>
+    </form></div>`;
+  el('fPres').onsubmit = async e => {
+    e.preventDefault();
+    const [nis, kelas] = el('prNis').value.split('|');
+    alert(await api('simpanPrestasi', [TOKEN, { NIS: nis, KELAS: kelas, JUDUL: el('prJudul').value, TINGKAT: el('prTkt').value, KETERANGAN: el('prKet').value }]));
+  };
+}
+
+/* ---------- 9. BAYARAN BULANAN ---------- */
+async function renderBayaran() {
+  SANTRI = await api('ambilDataSantri', [TOKEN]);
+  const list = await api('ambilRekapBayaran', [TOKEN, '']);
+  el('pageContent').innerHTML = `
+    <div class="card"><h3>Catat Pembayaran Bulanan</h3>
+      <form id="fByr" class="grid-2">
+        <div class="field"><label>Santri</label><select id="bNis">${SANTRI.map(s=>`<option value="${esc(s.NIS)}">${esc(s.NAMA)} (${esc(s.KELAS)})</option>`).join('')}</select></div>
+        <div class="field"><label>Periode (YYYY-MM)</label><input type="month" id="bPer" value="${today().slice(0,7)}"></div>
+        <div class="field"><label>Nominal (Rp)</label><input type="number" id="bNom" required></div>
+        <div class="field"><label>Metode</label><select id="bMet"><option>TUNAI</option><option>TRANSFER</option></select></div>
+        <div><button class="btn primary">Simpan Pembayaran</button></div>
+      </form>
+    </div>
+    <div class="card"><h3>Riwayat Pembayaran</h3><div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Periode</th><th>NIS</th><th>Nominal</th><th>Metode</th></tr></thead><tbody>
+      ${list.map(x=>`<tr><td>${esc(x.TANGGAL)}</td><td>${esc(x.PERIODE)}</td><td>${esc(x.NIS)}</td><td>${rp(x.NOMINAL)}</td><td>${esc(x.METODE)}</td></tr>`).join('')}
+    </tbody></table></div></div>`;
+  el('fByr').onsubmit = async e => {
+    e.preventDefault();
+    const res = await api('simpanBayaran', [TOKEN, { NIS: el('bNis').value, PERIODE: el('bPer').value, NOMINAL: el('bNom').value, METODE: el('bMet').value }]);
+    alert(res.message); renderBayaran();
+  };
+}
+
+/* ---------- 10. LAPORAN PDF & EXCEL ---------- */
+async function renderLaporan() {
+  const rekap = await api('ambilRekapNilai', [TOKEN, '', '']);
+  window._LAST_REKAP = rekap;
+  el('pageContent').innerHTML = `
+    <div class="card">
+      <div class="head-row"><h3>Rekap Nilai Akhir &amp; Kenaikan Kelas</h3>
+        <div class="no-print" style="display:flex;gap:8px">
+          <button class="btn primary" onclick="window.print()">Cetak PDF</button>
+          <button class="btn secondary" onclick="exportExcel()">Download Excel</button>
+        </div>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>NIS</th><th>Nama</th><th>Kelas</th><th>Akhlak</th><th>Absensi</th><th>Akademik</th><th>Muhafadzoh</th><th>Nilai Akhir</th><th>Status</th></tr></thead><tbody>
+        ${rekap.map(r=>`<tr><td>${esc(r.nis)}</td><td>${esc(r.nama)}</td><td>${esc(r.kelas)}</td><td>${r.akhlakAkhir}</td><td>${r.nilaiAbsensi}</td><td>${r.nilaiAkademik}</td><td>${r.nilaiMuhafadzoh}</td><td><strong>${r.nilaiAkhir}</strong></td><td><span class="badge ${r.statusNaik==='MEMENUHI'?'':'off'}">${r.statusNaik}</span></td></tr>`).join('')}
+      </tbody></table></div>
+    </div>`;
+}
+function exportExcel() {
+  const ws = XLSX.utils.json_to_sheet(window._LAST_REKAP || []);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'RekapNilai');
+  XLSX.writeFile(wb, 'Laporan_Nilai_Taajul_Ulum.xlsx');
+}
+
+cekSesi();
+</script>
+</body>
+</html>
