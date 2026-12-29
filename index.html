@@ -22,42 +22,65 @@
     button{cursor:pointer}
     .hidden{display:none!important}
 
-    /* Login */
-    .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+    /* ===== LOGIN + 1. FLOATING BLURRED BLOBS ===== */
+    .login-wrap{position:relative;overflow:hidden;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
       background:radial-gradient(700px 420px at 15% 10%,#1aa294 0%,transparent 60%),linear-gradient(135deg,#0b3d3a 0%,#0f766e 100%)}
-    .login-card{background:#fff;width:100%;max-width:420px;padding:32px;border-radius:24px;box-shadow:0 28px 65px rgba(2,32,30,.35)}
-    .brand-logo{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:18px;color:var(--brand-dark);background:linear-gradient(135deg,#ffd979,#f5b942)}
+    .login-wrap::before,.login-wrap::after{
+      content:'';position:absolute;border-radius:50%;filter:blur(70px);opacity:.42;pointer-events:none;z-index:0;will-change:transform
+    }
+    .login-wrap::before{width:380px;height:380px;top:-90px;left:-90px;background:#14b8a6;animation:blobFloatA 14s ease-in-out infinite alternate}
+    .login-wrap::after{width:360px;height:360px;bottom:-100px;right:-80px;background:#f5b942;animation:blobFloatB 16s ease-in-out infinite alternate}
+    .login-card{position:relative;z-index:1;background:#fff;width:100%;max-width:420px;padding:32px;border-radius:24px;box-shadow:0 28px 65px rgba(2,32,30,.35);animation:fadeUp .55s cubic-bezier(.22,1,.36,1) both}
+    .brand-logo-img{width:50px;height:50px;border-radius:12px;object-fit:contain;background:#fff;padding:2px;box-shadow:0 4px 12px rgba(2,32,30,.12)}
+    .sidebar-logo-img{width:40px;height:40px;border-radius:10px;object-fit:contain;background:rgba(255,255,255,.95);padding:2px;flex:0 0 auto}
     .field{margin-bottom:14px}
     label{display:block;font-size:12px;font-weight:700;margin-bottom:6px;color:#334155}
-    input,select,textarea{width:100%;padding:10px 12px;border:1px solid #d7e0e6;border-radius:10px;background:#fff;outline:none}
+    input,select,textarea{width:100%;padding:10px 12px;border:1px solid #d7e0e6;border-radius:10px;background:#fff;outline:none;transition:border-color .15s,box-shadow .15s}
     input:focus,select:focus,textarea:focus{border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(20,184,166,.15)}
 
-    /* Buttons */
-    .btn{padding:9px 15px;border:0;border-radius:10px;font-weight:700;font-size:13px;transition:.15s}
-    .btn:disabled{opacity:.55;cursor:not-allowed}
-    .primary{background:linear-gradient(135deg,var(--brand),#0e9488);color:#fff}
+    /* ===== BUTTONS + 2. SHIMMER + 9. PRESS SCALE ===== */
+    .btn{position:relative;overflow:hidden;padding:9px 15px;border:0;border-radius:10px;font-weight:700;font-size:13px;transition:transform .16s ease,box-shadow .2s ease,background .18s ease}
+    .btn:active{transform:scale(.96)}
+    .btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+    .primary{background:linear-gradient(135deg,var(--brand),#0e9488);color:#fff;box-shadow:0 4px 12px rgba(15,118,110,.22)}
+    .primary::after{content:'';position:absolute;top:0;left:-120%;width:60%;height:100%;background:linear-gradient(115deg,transparent 0%,rgba(255,255,255,.32) 50%,transparent 100%);transform:skewX(-20deg);animation:btnShimmer 4.5s ease-in-out infinite;pointer-events:none}
     .secondary{background:var(--brand-soft);color:var(--brand)}
     .danger{background:#fee2e2;color:#b91c1c}
     .full{width:100%;padding:12px}
 
-    /* Layout */
-    .sidebar{width:252px;color:#fff;position:fixed;inset:0 auto 0 0;padding:20px 12px;overflow-y:auto;display:flex;flex-direction:column;background:linear-gradient(180deg,#0b3d3a 0%,#0f766e 100%)}
-    .nav-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;background:transparent;border:0;border-radius:11px;color:#cfe9e5;font-size:13px;font-weight:600;margin-bottom:3px}
-    .nav-btn:hover{background:rgba(255,255,255,.1);color:#fff}
+    /* ===== LAYOUT + 3. ANIMATED GRADIENT ===== */
+    .sidebar{width:252px;color:#fff;position:fixed;inset:0 auto 0 0;padding:20px 12px;overflow-y:auto;display:flex;flex-direction:column;
+      background:linear-gradient(160deg,#0b3d3a 0%,#0f766e 48%,#0c524d 100%);background-size:200% 200%;animation:gradShift 16s ease infinite}
+    .nav-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;background:transparent;border:0;border-radius:11px;color:#cfe9e5;font-size:13px;font-weight:600;margin-bottom:3px;transition:transform .18s ease,background .18s ease,color .18s ease}
     .nav-btn.active{background:rgba(255,255,255,.18);color:#fff}
     .main{margin-left:252px;padding:22px 28px;min-height:100vh}
-    .topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px}
-    .topbar h2{margin:0;color:var(--brand-dark);font-size:22px;font-weight:800}
+    .topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;
+      padding:12px 16px;border-radius:16px;border:1px solid var(--line);
+      background:linear-gradient(110deg,#ffffff 0%,#e6f6f3 50%,#ffffff 100%);background-size:200% 200%;animation:gradShift 14s ease infinite;box-shadow:var(--shadow)}
+    .topbar h2{margin:0;color:var(--brand-dark);font-size:21px;font-weight:800}
     .clock-chip{background:#fff;border:1px solid var(--line);padding:7px 14px;border-radius:12px;font-size:12px;font-weight:700;color:var(--brand-dark);box-shadow:var(--shadow)}
     .user-chip{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);padding:6px 14px 6px 7px;border-radius:999px;box-shadow:var(--shadow)}
     .avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff;background:var(--brand)}
 
-    /* Cards & Tables */
-    .card{background:var(--card);padding:20px;border-radius:var(--radius);border:1px solid var(--line);box-shadow:var(--shadow);margin-bottom:18px}
+    /* ===== CARDS + 4. STAGGERED FADE-IN UP + 6. SHINE SWEEP ===== */
+    .card{position:relative;overflow:hidden;background:var(--card);padding:20px;border-radius:var(--radius);border:1px solid var(--line);box-shadow:var(--shadow);margin-bottom:18px;
+      animation:fadeUp .45s cubic-bezier(.22,1,.36,1) both;transition:transform .2s ease,box-shadow .2s ease}
     .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
-    .stat{background:#fff;padding:16px 18px;border-radius:var(--radius);border:1px solid var(--line);border-left:5px solid var(--brand);box-shadow:var(--shadow)}
+    .stat{position:relative;overflow:hidden;background:#fff;padding:16px 18px;border-radius:var(--radius);border:1px solid var(--line);border-left:5px solid var(--brand);box-shadow:var(--shadow);
+      animation:fadeUp .45s cubic-bezier(.22,1,.36,1) both;transition:transform .2s ease,box-shadow .2s ease}
+    .stat::after{content:'';position:absolute;top:0;left:-110%;width:45%;height:100%;background:linear-gradient(110deg,transparent 0%,rgba(20,184,166,.12) 50%,transparent 100%);transform:skewX(-18deg);animation:shineSweep 6.5s ease-in-out infinite;pointer-events:none}
+    .stats .stat:nth-child(1){animation-delay:.03s}.stats .stat:nth-child(2){animation-delay:.07s}
+    .stats .stat:nth-child(3){animation-delay:.11s}.stats .stat:nth-child(4){animation-delay:.15s}
+    .stats .stat:nth-child(5){animation-delay:.19s}.stats .stat:nth-child(6){animation-delay:.23s}
+    .stats .stat:nth-child(7){animation-delay:.27s}.stats .stat:nth-child(8){animation-delay:.31s}
     .stat small{color:var(--muted);font-weight:600;font-size:12px}
     .stat strong{display:block;font-size:24px;color:var(--brand-dark);margin-top:6px;font-weight:800}
+
+    /* ===== 5. SKELETON LOADING SHIMMER ===== */
+    .skel{height:16px;border-radius:8px;background:linear-gradient(90deg,#edf2f5 25%,#f8fafb 50%,#edf2f5 75%);background-size:200% 100%;animation:skelShimmer 1.3s ease-in-out infinite}
+    .skel.lg{height:28px;width:55%;margin-top:10px}
+    .skel.row{height:18px;margin-bottom:10px}
+
     .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
     .head-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
     .head-row h3{margin:0;font-size:16px;font-weight:800}
@@ -72,20 +95,42 @@
     .notice.err{background:#fef2f2;border-left-color:#ef4444;color:#b91c1c}
     .profil-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
     .profil-foto{width:90px;height:110px;border-radius:12px;object-fit:cover;border:2px solid var(--line);background:#f1f5f9}
-    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+
+    /* ===== 7. HOVER LIFT & 8. HOVER SLIDE (HANYA PERANGKAT BERKURSOR) ===== */
+    @media (hover: hover) and (pointer: fine){
+      .btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(15,118,110,.2)}
+      .btn:active{transform:scale(.96)}
+      .card:hover,.stat:hover{transform:translateY(-3px);box-shadow:0 14px 32px rgba(15,23,42,.09)}
+      .nav-btn:hover{background:rgba(255,255,255,.12);color:#fff;transform:translateX(5px)}
+    }
+
+    /* ===== KEYFRAMES ===== */
+    @keyframes blobFloatA{from{transform:translate(0,0) scale(1)}to{transform:translate(55px,40px) scale(1.12)}}
+    @keyframes blobFloatB{from{transform:translate(0,0) scale(1)}to{transform:translate(-50px,-35px) scale(1.1)}}
+    @keyframes btnShimmer{0%,55%{left:-120%}100%{left:140%}}
+    @keyframes gradShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes skelShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+    @keyframes shineSweep{0%,68%{left:-110%}100%{left:140%}}
+
+    /* ===== MATIKAN SEMUA ANIMASI JIKA PREFERS-REDUCED-MOTION ===== */
+    @media (prefers-reduced-motion: reduce){
+      *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+    }
 
     @media(max-width:900px){
       .sidebar{width:100%;position:relative;flex-direction:row;overflow-x:auto;padding:10px;gap:6px;align-items:center}
       .sidebar .brand-head{display:none}
       .nav-btn{width:auto;white-space:nowrap;margin:0;padding:8px 12px;font-size:12px}
-      .main{margin-left:0;padding:16px}
+      .main{margin-left:0;padding:14px}
       .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
       .grid-2{grid-template-columns:1fr}
     }
     @media print{
       .sidebar,.topbar,.no-print{display:none!important}
       .main{margin:0;padding:0}
-      .card,.stat{box-shadow:none;border:1px solid #cbd5e1}
+      .card,.stat{box-shadow:none;border:1px solid #cbd5e1;animation:none}
+      .stat::after{display:none}
     }
   </style>
 </head>
@@ -95,16 +140,16 @@
 <div id="loginPage" class="login-wrap">
   <div class="login-card">
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px">
-      <div class="brand-logo">TU</div>
+      <img src="logo.png" class="brand-logo-img" alt="Logo Ponpes Taajul Ulum" onerror="this.style.display='none'">
       <div>
         <div style="font-weight:800;font-size:18px;color:var(--brand-dark)">Ponpes Taajul Ulum</div>
-        <div style="font-size:12px;font-weight:700;color:var(--gold-dark)">SISTEM AKADEMIK &amp; KEDISIPLINAN</div>
+        <div style="font-size:11.5px;font-weight:700;color:var(--gold-dark)">SISTEM AKADEMIK &amp; KEDISIPLINAN</div>
       </div>
     </div>
     <p style="font-size:13px;color:var(--muted);margin:0 0 18px">Masuk menggunakan akun <strong>Admin, Guru, Wali Santri,</strong> atau <strong>Absentor</strong>.</p>
     <form id="loginForm">
-      <div class="field"><label>Username / No. HP</label><input id="loginUser" required placeholder="Contoh: admin atau 0812xxx"></div>
-      <div class="field"><label>Password</label><input id="loginPass" type="password" required placeholder="Masukkan password"></div>
+      <div class="field"><label>Username / No. HP</label><input id="loginUser" required autocomplete="username" placeholder="Contoh: admin atau 0812xxx"></div>
+      <div class="field"><label>Password / PIN</label><input id="loginPass" type="password" required autocomplete="current-password" placeholder="Masukkan password atau PIN"></div>
       <div id="loginErr" class="notice err hidden"></div>
       <button class="btn primary full" id="btnLogin">Masuk Aplikasi</button>
     </form>
@@ -115,7 +160,7 @@
 <div id="app" class="hidden">
   <aside class="sidebar">
     <div class="brand-head" style="display:flex;align-items:center;gap:10px;padding:4px 8px 18px">
-      <div class="brand-logo" style="width:38px;height:38px;font-size:15px">TU</div>
+      <img src="logo.png" class="sidebar-logo-img" alt="Logo" onerror="this.style.display='none'">
       <div><div style="font-weight:800;font-size:14px">Taajul Ulum</div><div style="font-size:10px;color:var(--gold);font-weight:700">SIM SANTRI</div></div>
     </div>
     <div id="navMenu"></div>
@@ -124,14 +169,12 @@
 
   <main class="main">
     <header class="topbar">
-      <div>
-        <h2 id="pageTitle">Dashboard</h2>
-      </div>
+      <div><h2 id="pageTitle">Dashboard</h2></div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <div class="clock-chip" id="liveClock">--:--:--</div>
         <div class="user-chip">
           <div class="avatar" id="uAvatar">A</div>
-          <div><div id="uName" style="font-size:12.5px;font-weight:700">User</div><div id="uRole" style="font-size:10px;color:var(--gold-dark);font-weight:800">ADMIN</div></div>
+          <div><div id="uName" style="font-size:12.5px;font-weight:700">Pengguna</div><div id="uRole" style="font-size:10px;color:var(--gold-dark);font-weight:800">ADMIN</div></div>
         </div>
       </div>
     </header>
@@ -151,7 +194,7 @@ function api(action, args = []) {
   })
   .then(r => r.json())
   .then(j => {
-    if (!j.ok) throw new Error(j.error || 'Terjadi kesalahan server.');
+    if (!j.ok) throw new Error(j.error || 'Terjadi kesalahan pada server.');
     return j.data;
   });
 }
@@ -164,6 +207,10 @@ const el = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
 const today = () => new Date().toISOString().slice(0, 10);
+
+function skeletonCards(n = 4) {
+  return '<div class="stats">' + Array(n).fill('<div class="stat"><div class="skel" style="width:65%"></div><div class="skel lg"></div></div>').join('') + '</div><div class="card"><div class="skel row" style="width:40%"></div><div class="skel row"></div><div class="skel row" style="width:85%"></div></div>';
+}
 
 /* Jam & Tanggal Real-Time */
 function startClock() {
@@ -206,7 +253,7 @@ async function cekSesi() {
 }
 
 function keluar() {
-  if (!confirm('Keluar dari aplikasi?')) return;
+  if (!confirm('Apakah Anda yakin ingin keluar dari aplikasi?')) return;
   api('logoutUser', [TOKEN]).catch(() => {});
   TOKEN = ''; USER = null; localStorage.removeItem('tu_token');
   el('app').classList.add('hidden'); el('loginPage').classList.remove('hidden');
@@ -222,7 +269,7 @@ function initApp() {
       ['dashboard','Dashboard'], ['santri','Data Santri'], ['guru','Guru & Kelas'],
       ['absensi','Absensi Santri & Guru'], ['qr','Scan QR'], ['penilaian','Penilaian 4 Aspek'],
       ['pelanggaran','Pelanggaran & Skorsing'], ['prestasi','Prestasi'], ['bayaran','Bayaran Bulanan'],
-      ['laporan','Laporan PDF/Excel']
+      ['laporan','Laporan PDF / Excel']
     ],
     GURU: [
       ['dashboard','Dashboard'], ['santri','Data Santri'], ['absensi','Absensi Santri'],
@@ -265,10 +312,10 @@ function buka(page, btn) {
 
 /* ---------- 1. DASHBOARD ---------- */
 async function renderDashboard() {
-  el('pageContent').innerHTML = '<div class="card">Memuat ringkasan...</div>';
+  el('pageContent').innerHTML = skeletonCards(8);
   try {
     const d = await api('dashboardData', [TOKEN]);
-    let html = `
+    el('pageContent').innerHTML = `
       <div class="stats">
         <div class="stat"><small>Total Santri Aktif</small><strong>${d.totalSantri}</strong></div>
         <div class="stat" style="border-left-color:var(--gold)"><small>Putra / Putri</small><strong>${d.putra} / ${d.putri}</strong></div>
@@ -282,40 +329,39 @@ async function renderDashboard() {
       <div class="card">
         <div class="head-row"><h3>Santri Berisiko Tidak Naik Kelas (Semester ${esc(d.semesterAktif)})</h3></div>
         <div class="table-wrap"><table><thead><tr><th>NIS</th><th>Nama</th><th>Kelas</th><th>Akhlak</th><th>Absensi</th><th>Akademik</th><th>Muhafadzoh</th><th>Nilai Akhir</th></tr></thead><tbody>
-        ${d.berisikoTidakNaik.length ? d.berisikoTidakNaik.map(r => `<tr><td>${esc(r.nis)}</td><td>${esc(r.nama)}</td><td>${esc(r.kelas)}</td><td>${r.akhlakAkhir}</td><td>${r.nilaiAbsensi}</td><td>${r.nilaiAkademik}</td><td>${r.nilaiMuhafadzoh}</td><td><span class="badge off">${r.nilaiAkhir}</span></td></tr>`).join('') : '<tr><td colspan="8">Tidak ada santri yang berisiko. Alhamdulillah.</td></tr>'}
+        ${d.berisikoTidakNaik.length ? d.berisikoTidakNaik.map(r => `<tr><td>${esc(r.nis)}</td><td>${esc(r.nama)}</td><td>${esc(r.kelas)}</td><td>${r.akhlakAkhir}</td><td>${r.nilaiAbsensi}</td><td>${r.nilaiAkademik}</td><td>${r.nilaiMuhafadzoh}</td><td><span class="badge off">${r.nilaiAkhir}</span></td></tr>`).join('') : '<tr><td colspan="8">Tidak ada santri yang berisiko tidak naik kelas.</td></tr>'}
         </tbody></table></div>
       </div>`;
-    el('pageContent').innerHTML = html;
   } catch (e) { el('pageContent').innerHTML = `<div class="notice err">${esc(e.message)}</div>`; }
 }
 
 /* ---------- 2. DATA SANTRI & PROFIL LENGKAP ---------- */
 async function renderSantri() {
-  el('pageContent').innerHTML = '<div class="card">Memuat data santri...</div>';
+  el('pageContent').innerHTML = skeletonCards(2);
   SANTRI = await api('ambilDataSantri', [TOKEN]);
   const isAdmin = USER.role === 'ADMIN';
-  let form = isAdmin ? `
+  const form = isAdmin ? `
     <div class="card no-print">
-      <div class="head-row"><h3>Tambah / Ubah Santri</h3></div>
+      <div class="head-row"><h3>Tambah / Ubah Data Santri</h3></div>
       <form id="fSantri">
         <div class="grid-2">
           <div class="field"><label>NIS *</label><input id="sNis" required></div>
           <div class="field"><label>Nama Lengkap *</label><input id="sNama" required></div>
           <div class="field"><label>Jenis Kelamin</label><select id="sJk"><option>Laki-laki</option><option>Perempuan</option></select></div>
-          <div class="field"><label>TTL</label><input id="sTtl" placeholder="Kota, DD-MM-YYYY"></div>
+          <div class="field"><label>Tempat, Tanggal Lahir (TTL)</label><input id="sTtl" placeholder="Kota, DD-MM-YYYY"></div>
           <div class="field"><label>Kelas *</label><input id="sKelas" required></div>
           <div class="field"><label>Tahun Masuk</label><input id="sThn" value="2026"></div>
-          <div class="field"><label>Nama Wali</label><input id="sWali"></div>
-          <div class="field"><label>No. HP Wali</label><input id="sHp"></div>
+          <div class="field"><label>Nama Wali Santri</label><input id="sWali"></div>
+          <div class="field"><label>No. HP Wali Santri</label><input id="sHp"></div>
           <div class="field"><label>URL Foto Santri (opsional)</label><input id="sFoto" placeholder="https://..."></div>
           <div class="field"><label>Alamat Lengkap</label><input id="sAlamat"></div>
         </div>
-        <button class="btn primary">Simpan Santri</button>
+        <button class="btn primary">Simpan Data Santri</button>
       </form>
     </div>` : '';
   el('pageContent').innerHTML = form + `
     <div class="card">
-      <div class="head-row"><h3>Daftar Santri (${SANTRI.length})</h3><input id="sCari" style="max-width:260px" placeholder="Cari NIS / Nama..." oninput="filterSantri()"></div>
+      <div class="head-row"><h3>Daftar Santri (${SANTRI.length})</h3><input id="sCari" style="max-width:260px" placeholder="Cari NIS atau nama..." oninput="filterSantri()"></div>
       <div id="sTbl" class="table-wrap"></div>
     </div>`;
   if (isAdmin) el('fSantri').onsubmit = async e => {
@@ -333,21 +379,21 @@ async function renderSantri() {
 function filterSantri() {
   const q = (el('sCari')?.value || '').toLowerCase();
   const rows = SANTRI.filter(s => String(s.NIS).toLowerCase().includes(q) || String(s.NAMA).toLowerCase().includes(q));
-  el('sTbl').innerHTML = `<table><thead><tr><th>NIS</th><th>Nama</th><th>JK</th><th>Kelas</th><th>Wali</th><th>HP</th><th>Aksi</th></tr></thead><tbody>
-    ${rows.map(s => `<tr><td>${esc(s.NIS)}</td><td>${esc(s.NAMA)}</td><td>${esc(s.JK)}</td><td>${esc(s.KELAS)}</td><td>${esc(s.NAMA_WALI)}</td><td>${esc(s.HP_WALI)}</td>
-    <td><button class="btn secondary" onclick="bukaProfil('${esc(s.NIS)}')">Profil &amp; Riwayat</button></td></tr>`).join('')}
+  el('sTbl').innerHTML = `<table><thead><tr><th>NIS</th><th>Nama</th><th>JK</th><th>Kelas</th><th>Wali</th><th>No. HP</th><th>Aksi</th></tr></thead><tbody>
+    ${rows.length ? rows.map(s => `<tr><td>${esc(s.NIS)}</td><td>${esc(s.NAMA)}</td><td>${esc(s.JK)}</td><td>${esc(s.KELAS)}</td><td>${esc(s.NAMA_WALI)}</td><td>${esc(s.HP_WALI)}</td>
+    <td><button class="btn secondary" onclick="bukaProfil('${esc(s.NIS)}')">Profil &amp; Riwayat</button></td></tr>`).join('') : '<tr><td colspan="7">Belum ada data santri yang sesuai.</td></tr>'}
   </tbody></table>`;
 }
 
 async function bukaProfil(nis) {
-  el('pageContent').innerHTML = '<div class="card">Memuat profil santri...</div>';
+  el('pageContent').innerHTML = skeletonCards(4);
   const p = await api('ambilProfilSantri', [TOKEN, nis, '']);
   const id = p.identitas, n = p.ringkasanNilai;
   el('pageContent').innerHTML = `
     <div class="card">
       <div class="head-row no-print"><button class="btn secondary" onclick="renderSantri()">&larr; Kembali</button><button class="btn primary" onclick="window.print()">Cetak Profil PDF</button></div>
       <div class="profil-head">
-        <img class="profil-foto" src="${esc(id.PHOTO_URL || 'https://via.placeholder.com/90x110?text=Foto')}" alt="Foto">
+        <img class="profil-foto" src="${esc(id.PHOTO_URL || 'logo.png')}" onerror="this.src='logo.png'" alt="Foto Santri">
         <div>
           <h3 style="margin:0">${esc(id.NAMA)}</h3>
           <div style="font-size:13px;color:var(--muted);margin-top:4px">NIS: ${esc(id.NIS)} • Kelas: ${esc(id.KELAS)} • ${esc(id.JK)} • TTL: ${esc(id.TTL || '-')}</div>
@@ -357,34 +403,35 @@ async function bukaProfil(nis) {
       </div>
       <div class="stats" style="margin-bottom:14px">
         <div class="stat"><small>Akhlak (30%)</small><strong>${n.akhlakAkhir}</strong><small>-${n.penguranganPoin} poin</small></div>
-        <div class="stat"><small>Absensi (30%)</small><strong>${n.nilaiAbsensi}</strong><small>${n.hadir}/${n.totalAbsensi}</small></div>
+        <div class="stat"><small>Absensi (30%)</small><strong>${n.nilaiAbsensi}</strong><small>${n.hadir}/${n.totalAbsensi} hadir</small></div>
         <div class="stat"><small>Akademik (20%)</small><strong>${n.nilaiAkademik}</strong></div>
         <div class="stat"><small>Muhafadzoh (20%)</small><strong>${n.nilaiMuhafadzoh}</strong></div>
       </div>
       <div class="grid-2">
-        <div><h4>Riwayat Prestasi (${p.prestasi.length})</h4><ul>${p.prestasi.map(x=>`<li>${esc(x.TANGGAL)} - ${esc(x.JUDUL)} (${esc(x.TINGKAT)})</li>`).join('') || '<li>Belum ada</li>'}</ul></div>
-        <div><h4>Riwayat Pelanggaran (${p.pelanggaran.length})</h4><ul>${p.pelanggaran.map(x=>`<li>${esc(x.TANGGAL)} - ${esc(x.JENIS)} (-${x.POIN} poin) [${esc(x.STATUS_HUKUMAN)}]</li>`).join('') || '<li>Belum ada</li>'}</ul></div>
-        <div><h4>Riwayat Nilai Akademik (${p.nilaiAkademik.length})</h4><ul>${p.nilaiAkademik.map(x=>`<li>${esc(x.MAPEL)}: <strong>${x.NILAI}</strong> (${esc(x.SEMESTER)})</li>`).join('') || '<li>Belum ada</li>'}</ul></div>
-        <div><h4>Riwayat Muhafadzoh (${p.muhafadzoh.length})</h4><ul>${p.muhafadzoh.map(x=>`<li>${esc(x.TANGGAL)} - Setoran: ${x.SETORAN_MINGGUAN}, Predikat: <strong>${esc(x.PREDIKAT)}</strong></li>`).join('') || '<li>Belum ada</li>'}</ul></div>
+        <div><h4>Riwayat Prestasi (${p.prestasi.length})</h4><ul>${p.prestasi.map(x=>`<li>${esc(x.TANGGAL)} - ${esc(x.JUDUL)} (${esc(x.TINGKAT)})</li>`).join('') || '<li>Belum ada data.</li>'}</ul></div>
+        <div><h4>Riwayat Pelanggaran (${p.pelanggaran.length})</h4><ul>${p.pelanggaran.map(x=>`<li>${esc(x.TANGGAL)} - ${esc(x.JENIS)} (-${x.POIN} poin) [${esc(x.STATUS_HUKUMAN)}]</li>`).join('') || '<li>Belum ada data.</li>'}</ul></div>
+        <div><h4>Riwayat Nilai Akademik (${p.nilaiAkademik.length})</h4><ul>${p.nilaiAkademik.map(x=>`<li>${esc(x.MAPEL)}: <strong>${x.NILAI}</strong> (${esc(x.SEMESTER)})</li>`).join('') || '<li>Belum ada data.</li>'}</ul></div>
+        <div><h4>Riwayat Muhafadzoh (${p.muhafadzoh.length})</h4><ul>${p.muhafadzoh.map(x=>`<li>${esc(x.TANGGAL)} - Setoran: ${x.SETORAN_MINGGUAN}, Predikat: <strong>${esc(x.PREDIKAT)}</strong></li>`).join('') || '<li>Belum ada data.</li>'}</ul></div>
       </div>
     </div>`;
 }
 
 /* ---------- 3. GURU & KELAS ---------- */
 async function renderGuru() {
+  el('pageContent').innerHTML = skeletonCards(2);
   MASTER = await api('ambilMaster', [TOKEN]);
   el('pageContent').innerHTML = `
-    <div class="card"><h3>Tambah Guru</h3>
+    <div class="card"><h3>Tambah Data Guru</h3>
       <form id="fGuru" class="grid-2">
         <div class="field"><label>Nama Guru *</label><input id="gNama" required></div>
         <div class="field"><label>No. HP</label><input id="gHp"></div>
         <div class="field"><label>Mata Pelajaran</label><input id="gMapel"></div>
         <div class="field"><label>Kelas Tugas</label><input id="gKelas"></div>
-        <div><button class="btn primary">Simpan Guru</button></div>
+        <div><button class="btn primary">Simpan Data Guru</button></div>
       </form>
     </div>
-    <div class="card"><h3>Daftar Guru</h3><div class="table-wrap"><table><thead><tr><th>Nama</th><th>No. HP</th><th>Mapel</th><th>Kelas Tugas</th></tr></thead><tbody>
-      ${MASTER.guru.map(g=>`<tr><td>${esc(g.NAMA)}</td><td>${esc(g.NO_HP)}</td><td>${esc(g.MAPEL)}</td><td>${esc(g.KELAS_TUGAS)}</td></tr>`).join('')}
+    <div class="card"><h3>Daftar Guru</h3><div class="table-wrap"><table><thead><tr><th>Nama</th><th>No. HP</th><th>Mata Pelajaran</th><th>Kelas Tugas</th></tr></thead><tbody>
+      ${MASTER.guru.length ? MASTER.guru.map(g=>`<tr><td>${esc(g.NAMA)}</td><td>${esc(g.NO_HP)}</td><td>${esc(g.MAPEL)}</td><td>${esc(g.KELAS_TUGAS)}</td></tr>`).join('') : '<tr><td colspan="4">Belum ada data guru.</td></tr>'}
     </tbody></table></div></div>`;
   el('fGuru').onsubmit = async e => {
     e.preventDefault();
@@ -395,23 +442,24 @@ async function renderGuru() {
 
 /* ---------- 4. ABSENSI SANTRI & GURU ---------- */
 async function renderAbsensi() {
+  el('pageContent').innerHTML = skeletonCards(2);
   SANTRI = await api('ambilDataSantri', [TOKEN]);
   MASTER = await api('ambilMaster', [TOKEN]);
   el('pageContent').innerHTML = `
     <div class="card"><h3>Absensi Harian Santri (Otomatis Jam Sistem)</h3>
       <form id="fAbsS" class="grid-2">
         <div class="field"><label>Santri</label><select id="aNis">${SANTRI.map(s=>`<option value="${esc(s.NIS)}|${esc(s.KELAS)}">${esc(s.NAMA)} (${esc(s.KELAS)})</option>`).join('')}</select></div>
-        <div class="field"><label>Status</label><select id="aStat"><option>HADIR</option><option>IZIN</option><option>SAKIT</option><option>ALPA</option></select></div>
-        <div class="field"><label>Keterangan</label><input id="aKet"></div>
+        <div class="field"><label>Status Kehadiran</label><select id="aStat"><option>HADIR</option><option>IZIN</option><option>SAKIT</option><option>ALPA</option></select></div>
+        <div class="field"><label>Keterangan</label><input id="aKet" placeholder="Opsional"></div>
         <div class="field"><label>Tanggal</label><input type="date" id="aTgl" value="${today()}"></div>
         <div><button class="btn primary">Simpan Absensi Santri</button></div>
       </form>
     </div>
     ${USER.role==='ADMIN'||USER.role==='ABSENTOR' ? `<div class="card"><h3>Absensi Guru</h3>
       <form id="fAbsG" class="grid-2">
-        <div class="field"><label>Guru</label><select id="agGuru">${MASTER.guru.map(g=>`<option value="${esc(g.ID)}|${esc(g.NAMA)}">${esc(g.NAMA)}</option>`).join('')}</select></div>
-        <div class="field"><label>Status</label><select id="agStat"><option>HADIR</option><option>IZIN</option><option>SAKIT</option></select></div>
-        <div class="field"><label>Mode</label><select id="agMode"><option value="MASUK">Jam Masuk</option><option value="KELUAR">Jam Keluar</option></select></div>
+        <div class="field"><label>Nama Guru</label><select id="agGuru">${MASTER.guru.map(g=>`<option value="${esc(g.ID)}|${esc(g.NAMA)}">${esc(g.NAMA)}</option>`).join('')}</select></div>
+        <div class="field"><label>Status Kehadiran</label><select id="agStat"><option>HADIR</option><option>IZIN</option><option>SAKIT</option></select></div>
+        <div class="field"><label>Mode Pencatatan</label><select id="agMode"><option value="MASUK">Jam Masuk</option><option value="KELUAR">Jam Keluar</option></select></div>
         <div class="field"><label>Tanggal</label><input type="date" id="agTgl" value="${today()}"></div>
         <div><button class="btn primary">Catat Absensi Guru</button></div>
       </form>
@@ -433,7 +481,7 @@ let qrStream = null;
 function renderQr() {
   el('pageContent').innerHTML = `
     <div class="card"><h3>Pemindai QR Absensi</h3>
-      <p style="font-size:13px;color:var(--muted)">Kamera belakang HP aktif langsung di GitHub Pages (HTTPS).</p>
+      <p style="font-size:13px;color:var(--muted)">Kamera belakang HP dapat digunakan langsung melalui koneksi HTTPS GitHub Pages.</p>
       <div style="display:flex;gap:8px;margin-bottom:12px">
         <button class="btn primary" onclick="mulaiQr()">Mulai Kamera</button>
         <button class="btn secondary" onclick="stopQr()">Hentikan</button>
@@ -469,6 +517,7 @@ function stopQr() { if (qrStream) { qrStream.getTracks().forEach(t => t.stop());
 
 /* ---------- 6. PENILAIAN 4 ASPEK ---------- */
 async function renderPenilaian() {
+  el('pageContent').innerHTML = skeletonCards(2);
   SANTRI = await api('ambilDataSantri', [TOKEN]);
   const opt = SANTRI.map(s => `<option value="${esc(s.NIS)}|${esc(s.KELAS)}">${esc(s.NAMA)} (${esc(s.KELAS)})</option>`).join('');
   el('pageContent').innerHTML = `
@@ -476,23 +525,23 @@ async function renderPenilaian() {
       <div class="card"><h3>A. Nilai Akhlak (30%)</h3>
         <form id="fAkhlak">
           <div class="field"><label>Santri</label><select id="akNis">${opt}</select></div>
-          <div class="field"><label>Nilai Awal (0-100)</label><input type="number" id="akAwal" value="100" min="0" max="100"></div>
-          <button class="btn primary">Simpan Akhlak</button>
+          <div class="field"><label>Nilai Awal (0–100)</label><input type="number" id="akAwal" value="100" min="0" max="100"></div>
+          <button class="btn primary">Simpan Nilai Akhlak</button>
         </form>
       </div>
       <div class="card"><h3>C. Nilai Akademik (20%)</h3>
         <form id="fAkad">
           <div class="field"><label>Santri</label><select id="adNis">${opt}</select></div>
           <div class="field"><label>Mata Pelajaran</label><input id="adMapel" required></div>
-          <div class="field"><label>Nilai Ujian (0-100)</label><input type="number" id="adNil" min="0" max="100" required></div>
+          <div class="field"><label>Nilai Ujian (0–100)</label><input type="number" id="adNil" min="0" max="100" required></div>
           <button class="btn primary">Simpan Nilai Akademik</button>
         </form>
       </div>
       <div class="card"><h3>D. Muhafadzoh (20%)</h3>
         <form id="fMuh">
           <div class="field"><label>Santri</label><select id="mhNis">${opt}</select></div>
-          <div class="field"><label>Jumlah Setoran Mingguan</label><input type="number" id="mhSet" value="0"></div>
-          <div class="field"><label>Predikat Akhirusdanah</label><select id="mhPred"><option>JAYYID</option><option>MUTAWASSITH</option><option>RODI'</option></select></div>
+          <div class="field"><label>Jumlah Setoran Mingguan</label><input type="number" id="mhSet" value="0" min="0"></div>
+          <div class="field"><label>Predikat Akhirussanah</label><select id="mhPred"><option>JAYYID</option><option>MUTAWASSITH</option><option>RODI'</option></select></div>
           <button class="btn primary">Simpan Muhafadzoh</button>
         </form>
       </div>
@@ -504,6 +553,7 @@ async function renderPenilaian() {
 
 /* ---------- 7. PELANGGARAN & SKORSING ---------- */
 async function renderPelanggaran() {
+  el('pageContent').innerHTML = skeletonCards(1);
   SANTRI = await api('ambilDataSantri', [TOKEN]);
   el('pageContent').innerHTML = `<div class="card"><h3>Catat Pelanggaran &amp; Skorsing Poin</h3>
     <form id="fPel" class="grid-2">
@@ -524,6 +574,7 @@ async function renderPelanggaran() {
 
 /* ---------- 8. PRESTASI ---------- */
 async function renderPrestasi() {
+  el('pageContent').innerHTML = skeletonCards(1);
   SANTRI = await api('ambilDataSantri', [TOKEN]);
   el('pageContent').innerHTML = `<div class="card"><h3>Catat Prestasi Santri</h3>
     <form id="fPres" class="grid-2">
@@ -542,6 +593,7 @@ async function renderPrestasi() {
 
 /* ---------- 9. BAYARAN BULANAN ---------- */
 async function renderBayaran() {
+  el('pageContent').innerHTML = skeletonCards(2);
   SANTRI = await api('ambilDataSantri', [TOKEN]);
   const list = await api('ambilRekapBayaran', [TOKEN, '']);
   el('pageContent').innerHTML = `
@@ -549,13 +601,13 @@ async function renderBayaran() {
       <form id="fByr" class="grid-2">
         <div class="field"><label>Santri</label><select id="bNis">${SANTRI.map(s=>`<option value="${esc(s.NIS)}">${esc(s.NAMA)} (${esc(s.KELAS)})</option>`).join('')}</select></div>
         <div class="field"><label>Periode (YYYY-MM)</label><input type="month" id="bPer" value="${today().slice(0,7)}"></div>
-        <div class="field"><label>Nominal (Rp)</label><input type="number" id="bNom" required></div>
-        <div class="field"><label>Metode</label><select id="bMet"><option>TUNAI</option><option>TRANSFER</option></select></div>
+        <div class="field"><label>Nominal (Rp)</label><input type="number" id="bNom" required min="0"></div>
+        <div class="field"><label>Metode Pembayaran</label><select id="bMet"><option>TUNAI</option><option>TRANSFER</option></select></div>
         <div><button class="btn primary">Simpan Pembayaran</button></div>
       </form>
     </div>
     <div class="card"><h3>Riwayat Pembayaran</h3><div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Periode</th><th>NIS</th><th>Nominal</th><th>Metode</th></tr></thead><tbody>
-      ${list.map(x=>`<tr><td>${esc(x.TANGGAL)}</td><td>${esc(x.PERIODE)}</td><td>${esc(x.NIS)}</td><td>${rp(x.NOMINAL)}</td><td>${esc(x.METODE)}</td></tr>`).join('')}
+      ${list.length ? list.map(x=>`<tr><td>${esc(x.TANGGAL)}</td><td>${esc(x.PERIODE)}</td><td>${esc(x.NIS)}</td><td>${rp(x.NOMINAL)}</td><td>${esc(x.METODE)}</td></tr>`).join('') : '<tr><td colspan="5">Belum ada data pembayaran.</td></tr>'}
     </tbody></table></div></div>`;
   el('fByr').onsubmit = async e => {
     e.preventDefault();
@@ -566,6 +618,7 @@ async function renderBayaran() {
 
 /* ---------- 10. LAPORAN PDF & EXCEL ---------- */
 async function renderLaporan() {
+  el('pageContent').innerHTML = skeletonCards(1);
   const rekap = await api('ambilRekapNilai', [TOKEN, '', '']);
   window._LAST_REKAP = rekap;
   el('pageContent').innerHTML = `
@@ -577,7 +630,7 @@ async function renderLaporan() {
         </div>
       </div>
       <div class="table-wrap"><table><thead><tr><th>NIS</th><th>Nama</th><th>Kelas</th><th>Akhlak</th><th>Absensi</th><th>Akademik</th><th>Muhafadzoh</th><th>Nilai Akhir</th><th>Status</th></tr></thead><tbody>
-        ${rekap.map(r=>`<tr><td>${esc(r.nis)}</td><td>${esc(r.nama)}</td><td>${esc(r.kelas)}</td><td>${r.akhlakAkhir}</td><td>${r.nilaiAbsensi}</td><td>${r.nilaiAkademik}</td><td>${r.nilaiMuhafadzoh}</td><td><strong>${r.nilaiAkhir}</strong></td><td><span class="badge ${r.statusNaik==='MEMENUHI'?'':'off'}">${r.statusNaik}</span></td></tr>`).join('')}
+        ${rekap.length ? rekap.map(r=>`<tr><td>${esc(r.nis)}</td><td>${esc(r.nama)}</td><td>${esc(r.kelas)}</td><td>${r.akhlakAkhir}</td><td>${r.nilaiAbsensi}</td><td>${r.nilaiAkademik}</td><td>${r.nilaiMuhafadzoh}</td><td><strong>${r.nilaiAkhir}</strong></td><td><span class="badge ${r.statusNaik==='MEMENUHI'?'':'off'}">${r.statusNaik}</span></td></tr>`).join('') : '<tr><td colspan="9">Belum ada data nilai.</td></tr>'}
       </tbody></table></div>
     </div>`;
 }
