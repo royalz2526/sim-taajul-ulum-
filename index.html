@@ -118,14 +118,128 @@
       *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
     }
 
+    /* ===== TAMPILAN HP / MOBILE RESPONSIVE ===== */
     @media(max-width:900px){
-      .sidebar{width:100%;position:relative;flex-direction:row;overflow-x:auto;padding:10px;gap:6px;align-items:center}
-      .sidebar .brand-head{display:none}
-      .nav-btn{width:auto;white-space:nowrap;margin:0;padding:8px 12px;font-size:12px}
-      .main{margin-left:0;padding:14px}
-      .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
-      .grid-2{grid-template-columns:1fr}
+      .sidebar{
+        width:100%;
+        position:sticky;
+        top:0;
+        z-index:40;
+        inset:auto;
+        flex-direction:row;
+        align-items:center;
+        gap:8px;
+        padding:10px 12px;
+        overflow-x:auto;
+        overflow-y:hidden;
+        -webkit-overflow-scrolling:touch;
+        scrollbar-width:none;
+        box-shadow:0 4px 16px rgba(2,32,30,.18);
+      }
+      .sidebar::-webkit-scrollbar{display:none}
+      .sidebar .brand-head{display:none!important}
+      #navMenu{
+        display:flex;
+        flex-direction:row;
+        align-items:center;
+        gap:6px;
+        flex:0 0 auto;
+      }
+      .nav-btn{
+        width:auto;
+        flex:0 0 auto;
+        white-space:nowrap;
+        margin:0;
+        padding:8px 13px;
+        font-size:12.5px;
+        border-radius:999px;
+        background:rgba(255,255,255,.08);
+      }
+      .nav-btn.active{
+        background:#fff;
+        color:var(--brand-dark);
+      }
+      .sidebar > .nav-btn:last-child{
+        margin-top:0!important;
+        margin-left:auto;
+        flex:0 0 auto;
+        background:rgba(220,38,38,.18);
+        color:#fee2e2;
+      }
+
+      .main{
+        margin-left:0;
+        padding:12px 12px 24px;
+      }
+      .topbar{
+        flex-direction:column;
+        align-items:flex-start;
+        gap:10px;
+        padding:12px 14px;
+        margin-bottom:14px;
+      }
+      .topbar h2{font-size:18px}
+      .topbar > div:last-child{
+        width:100%;
+        justify-content:space-between;
+      }
+      .clock-chip{
+        font-size:11px;
+        padding:6px 10px;
+        width:100%;
+        text-align:center;
+      }
+      .user-chip{
+        width:100%;
+        justify-content:flex-start;
+      }
+
+      .stats{
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:10px;
+        margin-bottom:14px;
+      }
+      .stat{
+        padding:13px 14px;
+        border-radius:14px;
+      }
+      .stat small{font-size:11px}
+      .stat strong{font-size:20px;margin-top:4px}
+
+      .card{
+        padding:15px 14px;
+        border-radius:14px;
+        margin-bottom:14px;
+      }
+      .head-row{
+        flex-direction:column;
+        align-items:stretch;
+      }
+      .head-row input{
+        max-width:100%!important;
+        width:100%;
+      }
+      .grid-2{grid-template-columns:1fr;gap:10px}
+      .btn{padding:10px 14px;font-size:13px}
+      .table-wrap{margin:0 -4px;padding:0 4px;-webkit-overflow-scrolling:touch}
+      table{font-size:12px}
+      th,td{padding:9px 8px}
+
+      .profil-head{
+        flex-direction:column;
+        align-items:center;
+        text-align:center;
+      }
+      .profil-foto{width:96px;height:118px}
     }
+
+    @media(max-width:520px){
+      .login-wrap{padding:14px}
+      .login-card{padding:24px 20px;border-radius:20px}
+      .stats{grid-template-columns:1fr}
+      .stat strong{font-size:22px}
+    }
+
     @media print{
       .sidebar,.topbar,.no-print{display:none!important}
       .main{margin:0;padding:0}
@@ -482,7 +596,7 @@ function renderQr() {
   el('pageContent').innerHTML = `
     <div class="card"><h3>Pemindai QR Absensi</h3>
       <p style="font-size:13px;color:var(--muted)">Kamera belakang HP dapat digunakan langsung melalui koneksi HTTPS GitHub Pages.</p>
-      <div style="display:flex;gap:8px;margin-bottom:12px">
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
         <button class="btn primary" onclick="mulaiQr()">Mulai Kamera</button>
         <button class="btn secondary" onclick="stopQr()">Hentikan</button>
       </div>
@@ -624,7 +738,7 @@ async function renderLaporan() {
   el('pageContent').innerHTML = `
     <div class="card">
       <div class="head-row"><h3>Rekap Nilai Akhir &amp; Kenaikan Kelas</h3>
-        <div class="no-print" style="display:flex;gap:8px">
+        <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn primary" onclick="window.print()">Cetak PDF</button>
           <button class="btn secondary" onclick="exportExcel()">Download Excel</button>
         </div>
