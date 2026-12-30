@@ -452,7 +452,7 @@ async function renderSantri() {
       <div class="field"><label>Tahun Masuk</label><input id="sTh"></div>
       <div><button class="btn primary">Simpan Santri</button></div>
     </form></div>` : '') +
-    `<div class="card"><h3>Daftar Santri (${rows.length})</h3><div class="alat no-print">${pilihJk('renderSantri()')}<button class="btn secondary" onclick="eksporSantri()">Ekspor Excel</button></div>${USER.role === 'ADMIN' ? '<button class="btn secondary no-print" onclick="kartuQr()">Cetak kartu QR</button>' : ''}<div class="table-wrap"><table><thead><tr><th>NIS</th><th>Nama</th><th>Kelas</th><th>Aksi</th></tr></thead><tbody>
+    `<div class="card"><h3>Daftar Santri (${rows.length})</h3><div class="alat no-print">${pilihJk('renderSantri()')}<button class="btn secondary" onclick="eksporSantri()">Ekspor Excel</button>${USER.role === 'ADMIN' ? '<button class="btn secondary" onclick="templatSantri()">Unduh templat</button><button class="btn primary" onclick="el(\'fImp\').click()">Impor Excel</button><input type="file" id="fImp" class="hidden" accept=".xlsx,.xls,.csv" onchange="imporSantri(this)">' : ''}</div>${USER.role === 'ADMIN' ? '<button class="btn secondary no-print" onclick="kartuQr()">Cetak kartu QR</button>' : ''}<div class="table-wrap"><table><thead><tr><th>NIS</th><th>Nama</th><th>Kelas</th><th>Aksi</th></tr></thead><tbody>
       ${rows.map(s=>`<tr><td>${esc(s.NIS)}</td><td>${esc(s.NAMA)}</td><td>${esc(s.KELAS)}</td><td><button class="btn secondary" onclick="bukaProfil('${esc(s.NIS)}')">Profil</button> ${USER.role==='ADMIN' ? `<button class="btn secondary" onclick="ubahSantri('${esc(s.NIS)}')">Ubah</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4">Belum ada data.</td></tr>'}
     </tbody></table></div></div>`;
   if (el('fS')) el('fS').onsubmit = async e => {
@@ -670,6 +670,38 @@ async function renderKeuangan() {
   };
   el('tN').oninput = el('tS').onchange = isi;
   isi();
+}
+const KOLOM = { NIS:'NIS', Nama:'NAMA', 'Jenis Kelamin':'JK', TTL:'TTL', Alamat:'ALAMAT', Kelas:'KELAS', 'Tahun Masuk':'TAHUN_MASUK', 'Nama Wali':'NAMA_WALI', 'HP Wali':'HP_WALI', Status:'STATUS' };
+function templatSantri() {
+  const ws = XLSX.utils.aoa_to_sheet([Object.keys(KOLOM)]);
+  ws['!cols'] = Object.keys(KOLOM).map(() => ({ wch:18 }));
+  for (let i = 2; i <= 500; i++) ws['A' + i] = { t:'s', v:'', z:'@' };
+  ws['!ref'] = 'A1:J500';
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Santri');
+  XLSX.writeFile(wb, 'Templat_Impor_Santri.xlsx');
+}
+async function imporSantri(input) {
+  const file = input.files[0]; if (!file) return;
+  const wb = XLSX.read(await file.arrayBuffer(), { cellDates:true, raw:true });
+  input.value = '';
+  const lembar = wb.Sheets[wb.SheetNames[0]];
+  const teks = XLSX.utils.sheet_to_json(lembar, { defval:'', raw:false });
+  const data = XLSX.utils.sheet_to_json(lembar, { defval:'' }).map((b, i) => {
+    const o = {};
+    Object.entries(b).forEach(([judul, v]) => {
+      const k = Object.keys(KOLOM).find(n => n.toLowerCase() === judul.trim().toLowerCase());
+      if (k) o[KOLOM[k]] = v instanceof Date ? new Date(v.getTime() + 432e5).toLocaleDateString('sv-SE') : String(v).trim();
+    });
+    const judulNis = Object.keys(b).find(n => n.trim().toLowerCase() === 'nis');
+    if (judulNis) o.NIS = String(teks[i][judulNis]).trim();
+    if (o.JK) o.JK = /^(p|perempuan|putri)$/i.test(o.JK) ? 'Perempuan' : 'Laki-laki';
+    if (o.STATUS) o.STATUS = o.STATUS.toUpperCase();
+    return o;
+  }).filter(o => o.NIS);
+  if (!data.length) return toast('Tidak ada data. Pastikan judul kolom sama dengan templat.', true);
+  if (!confirm(`Impor ${data.length} santri? NIS yang sudah ada akan diperbarui.`)) return;
+  toast(await api('simpanSantriMassal', [TOKEN, data]));
+  renderSantri();
 }
 cekSesi();
 </script>
