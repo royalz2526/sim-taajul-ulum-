@@ -63,6 +63,27 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .menu-grid,.search-bar{display:none}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.tiga{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
 #toast{bottom:24px}}
 @media print{#app{padding:0!important}body{background:#fff;padding:0}.hero,.bottom-nav,.tabs,.no-print,#toast{display:none!important}.card{border:0;padding:0}.table-wrap{overflow:visible}table{font-size:10px}}
+/* bentuk dashboard baru */
+.card{border:0}.login-wrap{background:linear-gradient(180deg,var(--deep) 0 42%,var(--bg) 42%)}
+.side-profil{display:none}
+.kartu{display:flex;gap:10px;overflow-x:auto;margin-bottom:14px}
+.k{flex:1 0 140px;background:var(--brand);color:#fff;border-radius:16px;padding:14px}.k.emas{background:var(--gold)}
+.k strong{display:block;font-size:28px}.k span{font-size:11.5px}
+.grafik{display:grid;gap:12px;margin-bottom:12px}.grafik .card{margin:0;min-width:0}
+.batang{display:flex;justify-content:space-between;text-align:center;font-size:11px}
+.batang p{height:130px;display:flex;align-items:flex-end;justify-content:center;gap:3px;margin:0 0 6px}.batang b{width:6px;border-radius:6px}
+.legenda{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:11.5px}.legenda i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.donat{width:150px;height:150px;border-radius:50%;margin:auto;display:grid;place-items:center}
+.donat span{width:104px;height:104px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:24px;font-weight:800}.donat small{font-size:11px;font-weight:500}
+.garis{width:100%;height:auto;max-height:240px;stroke-width:2.5}.garis text{font-size:10px;fill:var(--muted);stroke:none;text-anchor:middle}
+@media(min-width:900px){
+.hero{display:none}
+.bottom-nav{background:var(--brand);border:0;border-radius:0 28px 28px 0;padding:24px 0 20px 14px}
+.bnav{color:#fff;flex-shrink:0;border-radius:24px 0 0 24px;padding:12px 16px}.bnav svg{color:#f5cf7a}.bnav.active{background:var(--bg);color:var(--brand)}
+.side-profil{display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff;padding:0 14px 18px 0;text-align:center}
+.side-profil img{width:76px;height:76px;border-radius:50%;background:#fff;border:2px solid var(--gold);padding:8px;object-fit:contain}
+.side-profil button{background:none;color:#fff;border:1px solid #ffffff66;border-radius:999px;padding:4px 14px;font-size:12px}
+.grafik{grid-template-columns:repeat(3,minmax(0,1fr))}.lebar{grid-column:span 2}.penuh{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -207,7 +228,7 @@ function initApp() {
   el('loginPage').classList.add('hidden'); el('app').classList.remove('hidden');
   el('heroRole').textContent = USER.nama + ' • ' + USER.role;
   el('userPill').textContent = 'Keluar';
-  document.querySelector('.bottom-nav').innerHTML = Object.keys(NAMA).filter(boleh).map(k => `<button class="bnav ${['beranda','jadwal','absensi','santri','pengguna'].includes(k)?'':'hp-hide'}" data-b="${k}" onclick="buka('${k}',this)">${svg(k)}<span>${NAMA[k]}</span></button>`).join('');
+  document.querySelector('.bottom-nav').innerHTML = `<div class="side-profil"><img src="logo.png" alt="" onerror="this.style.display='none'"><strong>${esc(USER.nama)}</strong><small>${esc(USER.role)}</small><button onclick="keluar()">Keluar</button></div>` + Object.keys(NAMA).filter(boleh).map(k => `<button class="bnav ${['beranda','jadwal','absensi','santri','pengguna'].includes(k)?'':'hp-hide'}" data-b="${k}" onclick="buka('${k}',this)">${svg(k)}<span>${NAMA[k]}</span></button>`).join('');
   buka('beranda');
 }
 
@@ -233,27 +254,40 @@ function buka(page, bnav) {
 
 /* ---------- 1. BERANDA (GAYA NU ONLINE) ---------- */
 async function renderBeranda() {
-  const warna = { santri:['#e3f0ff','#1d5fa8'], nilai:['#efe8ff','#5b3fb0'], absensi:['#ddf3e7','#0e7a53'], qr:['#e0f4f6','#0d6e7a'], pelanggaran:['#fde6e4','#b0362b'], prestasi:['#fdf0d5','#96660a'], bayaran:['#fce5ef','#a62f68'], pengguna:['#e9edf0','#43565f'] };
-  warna.jadwal = ['#e8f0d8','#55701a'];
-  const label = { jadwal:'Jadwal', santri:USER.role==='WALI'?'Anak Saya':'Data Santri', nilai:'Nilai', absensi:'Absensi', qr:'Scan QR', pelanggaran:'Pelanggaran', prestasi:'Prestasi', bayaran:'Bayaran', pengguna:'Akun' };
+  const menu = Object.keys(NAMA).filter(k => k !== 'beranda' && boleh(k));
+  const pastel = { jadwal:['#e8f0d8','#55701a'], santri:['#e3f0ff','#1d5fa8'], nilai:['#efe8ff','#5b3fb0'], absensi:['#ddf3e7','#0e7a53'], qr:['#e0f4f6','#0d6e7a'], pelanggaran:['#fde6e4','#b0362b'], prestasi:['#fdf0d5','#96660a'], bayaran:['#fce5ef','#a62f68'], pengguna:['#e9edf0','#43565f'] };
   el('pageContent').innerHTML = `
-    <div class="menu-grid">${Object.keys(label).filter(boleh).map(k => `<button class="menu-item" onclick="buka('${k}')"><div class="ic" style="background:${warna[k][0]};color:${warna[k][1]}">${svg(k)}</div><span>${label[k]}</span></button>`).join('')}</div>
+    <div id="dashAtas"></div>
+    <div class="menu-grid">${menu.map(k => `<button class="menu-item" onclick="buka('${k}')"><div class="ic" style="background:${pastel[k][0]};color:${pastel[k][1]}">${svg(k)}</div><span>${NAMA[k]}</span></button>`).join('')}</div>
     <div class="search-bar"><input aria-label="Cari santri" placeholder="Cari santri (NIS / nama), lalu Enter" onkeydown="if(event.key==='Enter'){window._q=this.value;buka('santri');}"></div>
-    ${boleh('nilai') ? `<div class="banner"><div><h4>Standar kenaikan kelas</h4><p>Nilai akhir minimal 50 dan muhafadzoh minimal Mutawassith (70)</p></div><button class="btn primary" onclick="buka('nilai')">Cek nilai</button></div>` : ''}
-    <div id="dashStats"></div><h3>Jadwal hari ini</h3><div id="dashJadwal">Memuat...</div>`;
+    <div id="dashGrafik"></div><h3>Jadwal hari ini</h3><div id="dashJadwal">Memuat...</div>`;
   jadwalHariIni();
   if (USER.role === 'WALI') return;
-  el('dashStats').innerHTML = '<div class="card">Memuat ringkasan...</div>';
+  el('dashAtas').innerHTML = '<div class="card">Memuat ringkasan...</div>';
   try {
     const d = await api('dashboardData', [TOKEN]);
-    el('dashStats').innerHTML = `
-      <div class="stats">
-        <div class="stat"><small>Santri Aktif</small><strong>${d.totalSantri}</strong></div>
-        <div class="stat" style="border-left-color:var(--gold)"><small>Putra / Putri</small><strong>${d.putra} / ${d.putri}</strong></div>
-        ${d.absensiHariIni.map(a => `<div class="stat"><small>Hadir ${a.sesi.toLowerCase()} hari ini</small><strong>${a.hadir}</strong></div>`).join('')}
-        <div class="stat" style="border-left-color:#ef4444"><small>Berisiko Tidak Naik</small><strong>${d.berisikoTidakNaik.length}</strong></div>
-      </div>`;
-  } catch (e) { el('dashStats').innerHTML = `<div class="notice err">${esc(e.message)}</div>`; }
+    if (!el('dashAtas')) return;
+    if (!d.tren) throw new Error('Code.gs belum diperbarui. Deploy sebagai New version.');
+    el('dashAtas').innerHTML = `<div class="kartu">
+      <div class="k emas"><small>Santri aktif</small><strong>${d.totalSantri}</strong><span>${d.putra} putra, ${d.putri} putri</span></div>
+      <div class="k"><small>Guru aktif</small><strong>${d.totalGuru}</strong><span>${d.totalPrestasi} prestasi tercatat</span></div>
+      <div class="k"><small>Berisiko tidak naik</small><strong>${d.berisikoTidakNaik.length}${d.berisikoTidakNaik.length === 10 ? '+' : ''}</strong><span>${d.pelanggaranAktif} hukuman berjalan</span></div></div>`;
+    grafik(d);
+  } catch (e) { if (el('dashAtas')) el('dashAtas').innerHTML = `<div class="notice err">${esc(e.message)}</div>`; }
+}
+function grafik(d) {
+  const warna = ['#0e7a53','#d9a21b','#1d5fa8','#b0362b'], nama = ['Hadir','Izin','Sakit','Alpa'];
+  const legenda = (a, v) => `<div class="legenda">${a.map((n, i) => `<span><i style="background:${warna[i]}"></i>${n}${v ? ' ' + v[i] : ''}</span>`).join('')}</div>`;
+  const maks = Math.max(1, ...d.tren.flatMap(t => t.sesi));
+  const total = d.status.reduce((a, b) => a + b, 0);
+  let awal = 0;
+  const irisan = d.status.map((n, i) => { const dari = awal; awal += total ? n / total * 100 : 0; return `${warna[i]} ${dari}% ${awal}%`; }).join(',');
+  const hari = t => new Date(t + 'T00:00').toLocaleDateString('id-ID', { weekday:'short' });
+  const titik = d.tren.map((t, i) => `${20 + i * 60},${110 - t.persen}`).join(' ');
+  el('dashGrafik').innerHTML = `<div class="grafik">
+    <div class="card lebar"><h3>Santri hadir, 7 hari terakhir (maks. ${maks})</h3><div class="batang">${d.tren.map(t => `<div><p>${t.sesi.map((n, i) => `<b title="${SESI[i]}: ${n}" style="height:${n / maks * 100}%;background:${warna[i]}"></b>`).join('')}</p>${hari(t.tgl)}</div>`).join('')}</div>${legenda(['Sekolah','Wajib belajar','Sorogan'])}</div>
+    <div class="card"><h3>Absensi hari ini</h3><div class="donat" style="background:conic-gradient(${total ? irisan : '#dce7e0 0 100%'})"><span>${total}<small>catatan</small></span></div>${legenda(nama, d.status)}</div>
+    <div class="card penuh"><h3>Persentase kehadiran</h3><svg class="garis" viewBox="0 0 400 130" role="img" aria-label="Persentase kehadiran 7 hari"><polygon points="20,110 ${titik} 380,110" fill="#0e7a5322" stroke="none"/><polyline points="${titik}" stroke="#0e7a53"/>${d.tren.map((t, i) => `<circle cx="${20 + i * 60}" cy="${110 - t.persen}" r="3" fill="#0b4f37"/><text x="${20 + i * 60}" y="126">${hari(t.tgl)} ${t.persen}%</text>`).join('')}</svg></div></div>`;
 }
 
 /* ---------- JADWAL ---------- */
