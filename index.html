@@ -89,6 +89,13 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .qr{border:1px solid #999;border-radius:8px;padding:10px;text-align:center;font-size:12px;break-inside:avoid;background:#fff}.qr div{display:flex;justify-content:center;margin-bottom:6px}
 .garis circle{stroke:none}
+.alat{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.alat select,.alat input{width:auto;flex:1 1 140px}a.btn{text-decoration:none}
+.rapor{background:#fff;color:#111;border:1px solid var(--line);border-radius:12px;padding:24px;margin-bottom:14px;font-size:12px}
+.rapor header{display:flex;gap:14px;align-items:center;border-bottom:3px double #0b4f37;padding-bottom:10px}.rapor header img{width:60px;height:60px;object-fit:contain}.rapor h2{margin:0;font-size:17px;color:#0b4f37}.rapor header p{margin:4px 0 0}
+.identitas{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px;margin:12px 0}.rapor h4{margin:14px 0 5px;color:#0b4f37}
+.rapor table{white-space:normal}.rapor th,.rapor td{border:1px solid #9aa9a2;padding:5px 8px;color:#111}.rapor th{background:#e8f3ed}.total td{font-weight:800}
+.ttd{display:flex;justify-content:space-between;text-align:center;margin-top:26px}.ttd div{width:28%}.ttd span{display:block;border-bottom:1px solid #333;height:56px}
+@media print{@page{size:A4;margin:12mm}.rapor{border:0;padding:0;margin:0;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 </head>
 <body>
@@ -255,7 +262,7 @@ function buka(page, bnav) {
   else if (page==='nilai') renderNilai('akhlak');
   else if (page==='pelanggaran') renderPelanggaran();
   else if (page==='prestasi') renderPrestasi();
-  else if (page==='bayaran') renderBayaran();
+  else if (page==='bayaran') renderKeuangan();
   else if (page==='pengguna') renderAkun();
 }
 
@@ -408,16 +415,19 @@ async function renderNilai(tab) {
       </form></div>`;
     el('fHf').onsubmit = async e => { e.preventDefault(); const [n,k]=el('hfN').value.split('|'); toast(await api('simpanHafalan', [TOKEN, { NIS:n, KELAS:k, KITAB_SURAT:el('hfK').value, BATAS_HAFALAN:el('hfB').value, STATUS:el('hfS').value }])); };
   } else if (tab === 'raport') {
-    const rkp = await api('ambilRekapNilai', [TOKEN, '', '']);
+    const sem = window._SEM || semKini();
+    const jkNis = new Set(SANTRI.filter(cocokJk).map(s => String(s.NIS)));
+    const rkp = (await api('ambilRekapNilai', [TOKEN, sem, ''])).filter(x => jkNis.has(String(x.nis)));
     window._LAST_REKAP = rkp;
-    el('nilaiBody').innerHTML = `<div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
-        <h3 style="margin:0">Raport &amp; Kenaikan Kelas</h3>
-        <div class="no-print" style="display:flex;gap:6px"><button class="btn primary" onclick="window.print()">PDF</button><button class="btn secondary" onclick="exportExcel()">Excel</button></div>
-      </div>
-      <div class="table-wrap"><table><thead><tr><th>Nama</th><th>Akhlak</th><th>Absensi</th><th>Tamrin</th><th>Ujian</th><th>Muhafadzoh</th><th>Akhir</th><th>Status</th></tr></thead><tbody>
-        ${rkp.map(r=>`<tr><td>${esc(r.nama)}</td><td>${r.akhlakAkhir}</td><td>${r.nilaiAbsensi}</td><td>${r.avgTamrin}</td><td>${r.avgUjian}</td><td>${r.nilaiMuhafadzoh} (${esc(r.predikatMuh)})</td><td><strong>${r.nilaiAkhir}</strong></td><td><span class="badge ${r.statusNaik==='MEMENUHI'?'':'off'}">${r.statusNaik}</span></td></tr>`).join('') || '<tr><td colspan="8">Belum ada data.</td></tr>'}
+    const ta = semKini().split(' ')[1];
+    el('nilaiBody').innerHTML = `<div class="card"><h3>Rapor dan kenaikan kelas</h3><div class="alat no-print">
+      <select aria-label="Semester" onchange="window._SEM=this.value;renderNilai('raport')">${['Ganjil','Genap'].map(x => `<option ${sem === x + ' ' + ta ? 'selected' : ''}>${x} ${ta}</option>`).join('')}</select>
+      ${pilihJk("renderNilai('raport')")}<button class="btn secondary" onclick="exportExcel()">Ekspor Excel</button><button class="btn primary" id="rSemua">Cetak semua rapor</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Nama</th><th>Kelas</th><th>Nilai akhir</th><th>Status</th><th></th></tr></thead><tbody>
+      ${rkp.map(x => `<tr><td>${esc(x.nama)}</td><td>${esc(x.kelas)}</td><td><strong>${x.nilaiAkhir}</strong></td><td><span class="badge ${x.statusNaik === 'MEMENUHI' ? '' : 'off'}">${x.statusNaik}</span></td><td><button class="btn secondary" data-r="${esc(x.nis)}">Rapor</button></td></tr>`).join('') || '<tr><td colspan="5">Belum ada data.</td></tr>'}
       </tbody></table></div></div>`;
+    document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => cetakRapor([b.dataset.r], sem));
+    el('rSemua').onclick = () => cetakRapor(rkp.map(x => x.nis), sem);
   }
 }
 
@@ -425,7 +435,8 @@ async function renderNilai(tab) {
 async function renderSantri() {
   SANTRI = await api('ambilDataSantri', [TOKEN]);
   const q = (window._q || '').toLowerCase(); window._q = '';
-  const rows = q ? SANTRI.filter(s => String(s.NIS).toLowerCase().includes(q) || String(s.NAMA).toLowerCase().includes(q)) : SANTRI;
+  let rows = q ? SANTRI.filter(s => String(s.NIS).toLowerCase().includes(q) || String(s.NAMA).toLowerCase().includes(q)) : SANTRI;
+  rows = rows.filter(cocokJk);
   el('pageContent').innerHTML = (USER.role==='ADMIN' ? `<div class="card no-print"><h3>Tambah / Ubah Santri</h3>
     <form id="fS" class="grid-2">
       <div class="field"><label>NIS *</label><input id="sNis" required></div>
@@ -441,7 +452,7 @@ async function renderSantri() {
       <div class="field"><label>Tahun Masuk</label><input id="sTh"></div>
       <div><button class="btn primary">Simpan Santri</button></div>
     </form></div>` : '') +
-    `<div class="card"><h3>Daftar Santri (${rows.length})</h3>${USER.role === 'ADMIN' ? '<button class="btn secondary no-print" onclick="kartuQr()">Cetak kartu QR</button>' : ''}<div class="table-wrap"><table><thead><tr><th>NIS</th><th>Nama</th><th>Kelas</th><th>Aksi</th></tr></thead><tbody>
+    `<div class="card"><h3>Daftar Santri (${rows.length})</h3><div class="alat no-print">${pilihJk('renderSantri()')}<button class="btn secondary" onclick="eksporSantri()">Ekspor Excel</button></div>${USER.role === 'ADMIN' ? '<button class="btn secondary no-print" onclick="kartuQr()">Cetak kartu QR</button>' : ''}<div class="table-wrap"><table><thead><tr><th>NIS</th><th>Nama</th><th>Kelas</th><th>Aksi</th></tr></thead><tbody>
       ${rows.map(s=>`<tr><td>${esc(s.NIS)}</td><td>${esc(s.NAMA)}</td><td>${esc(s.KELAS)}</td><td><button class="btn secondary" onclick="bukaProfil('${esc(s.NIS)}')">Profil</button> ${USER.role==='ADMIN' ? `<button class="btn secondary" onclick="ubahSantri('${esc(s.NIS)}')">Ubah</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4">Belum ada data.</td></tr>'}
     </tbody></table></div></div>`;
   if (el('fS')) el('fS').onsubmit = async e => {
@@ -465,16 +476,17 @@ async function bukaProfil(nis) {
       <div><h3 style="margin:0">${esc(id.NAMA)}</h3><div style="font-size:12px;color:var(--muted)">NIS ${esc(id.NIS)} • ${esc(id.KELAS)}</div><span class="badge ${n.statusNaik==='MEMENUHI'?'':'off'}" style="margin-top:6px">Akhir: ${n.nilaiAkhir} (${n.statusNaik})</span></div>
     </div>
     <div class="stats"><div class="stat"><small>Akhlak</small><strong>${n.akhlakAkhir}</strong></div><div class="stat"><small>Absensi</small><strong>${n.nilaiAbsensi}</strong></div><div class="stat"><small>Akademik</small><strong>${n.nilaiAkademik}</strong></div><div class="stat"><small>Muhafadzoh</small><strong>${n.nilaiMuhafadzoh}</strong></div></div>
-  </div>${riwayat(p)}`;
+  </div><button class="btn primary full no-print" id="btnRapor" style="margin-bottom:12px">Lihat rapor</button>${riwayat(p)}`;
+  el('btnRapor').onclick = () => cetakRapor([nis]);
   document.querySelectorAll('[data-hapus]').forEach(b => b.onclick = async () => { if (!confirm('Hapus catatan ini?')) return; toast(await api('hapusCatatan', [TOKEN, b.dataset.jenis, b.dataset.hapus])); bukaProfil(nis); });
   document.querySelectorAll('[data-selesai]').forEach(b => b.onclick = async () => { toast(await api('simpanSelesaiHukuman', [TOKEN, b.dataset.selesai])); bukaProfil(nis); });
 }
 
 /* ---------- 5. ABSENSI & QR ---------- */
 async function renderAbsensi() {
-  SANTRI = (await api('ambilDataSantri', [TOKEN])).filter(s => s.STATUS === 'AKTIF');
+  SANTRI = (await api('ambilDataSantri', [TOKEN])).filter(s => s.STATUS === 'AKTIF' && cocokJk(s));
   const kelas = [...new Set(SANTRI.map(s => String(s.KELAS)))].sort();
-  el('pageContent').innerHTML = `<div class="card"><h3>Absensi per kelas</h3><div class="grid-2">
+  el('pageContent').innerHTML = `<div class="card"><h3>Absensi per kelas</h3><div class="alat">${pilihJk('renderAbsensi()')}</div><div class="grid-2">
     <div class="field"><label>Sesi</label><select id="aJ">${pilihan(SESI)}</select></div>
     <div class="field"><label>Kelas</label><select id="aK">${kelas.map(k => `<option>${esc(k)}</option>`).join('')}</select></div>
     <div class="field"><label>Tanggal</label><input type="date" id="aT" value="${today()}"></div></div>
@@ -560,7 +572,7 @@ async function renderBayaran() {
     <div class="card"><h3>Riwayat Bayaran</h3><div class="table-wrap"><table><thead><tr><th>Tgl</th><th>Semester</th><th>NIS</th><th>Nominal</th></tr></thead><tbody>
       ${list.map(x=>`<tr><td>${esc(x.TANGGAL)}</td><td>${esc(x.SEMESTER)}</td><td>${esc(x.NIS)}</td><td>${rp(x.NOMINAL)}</td></tr>`).join('') || '<tr><td colspan="4">Belum ada data.</td></tr>'}
     </tbody></table></div></div>`;
-  el('fB').onsubmit = async e => { e.preventDefault(); const r = await api('simpanBayaran', [TOKEN, { NIS:el('bN').value, SEMESTER:el('bS').value, NOMINAL:el('bV').value, METODE:el('bM').value }]); toast(r.message); renderBayaran(); };
+  el('fB').onsubmit = async e => { e.preventDefault(); const r = await api('simpanBayaran', [TOKEN, { NIS:el('bN').value, SEMESTER:el('bS').value, NOMINAL:el('bV').value, METODE:el('bM').value }]); toast(r.message); renderKeuangan(); };
 }
 function exportExcel() {
   const ws = XLSX.utils.json_to_sheet(window._LAST_REKAP || []);
@@ -576,7 +588,7 @@ function riwayat(p) {
     + blok('Prestasi', p.prestasi.map(x => `<div class="abs-row"><span>${esc(x.JUDUL)} (${esc(x.TINGKAT)})</span><span>${hapus('PRESTASI', x.ID)}</span></div>`));
 }
 function kartuQr() {
-  const list = SANTRI.filter(s => s.STATUS === 'AKTIF');
+  const list = SANTRI.filter(s => s.STATUS === 'AKTIF' && cocokJk(s));
   el('pageContent').innerHTML = `<div class="no-print" style="margin-bottom:10px"><button class="btn secondary" onclick="buka('santri')">Kembali</button> <button class="btn primary" onclick="window.print()">Cetak</button></div><div class="qr-grid">${list.map((s, i) => `<div class="qr"><div id="q${i}"></div><strong>${esc(s.NAMA)}</strong><br>NIS ${esc(s.NIS)}, ${esc(s.KELAS)}</div>`).join('')}</div>`;
   list.forEach((s, i) => new QRCode(el('q' + i), { text: String(s.NIS), width: 110, height: 110 }));
 }
@@ -600,6 +612,64 @@ async function renderGuru() {
   document.querySelectorAll('[data-g]').forEach(b => b.onclick = async () => { const x = list[b.dataset.g]; toast(await api('simpanAbsensiGuru', [TOKEN, { ID_GURU:x.ID, NAMA_GURU:x.NAMA, MODE:b.dataset.m }])); });
   document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const x = list[b.dataset.e]; el('gId').value = x.ID; el('gNm').value = x.NAMA; el('gHp').value = x.NO_HP; el('gMp').value = x.MAPEL; el('gKl').value = x.KELAS_TUGAS; scrollTo(0, 0); });
   if (adm) el('fG').onsubmit = async e => { e.preventDefault(); toast(await api('simpanGuru', [TOKEN, { ID:el('gId').value, NAMA:el('gNm').value, NO_HP:el('gHp').value, MAPEL:el('gMp').value, KELAS_TUGAS:el('gKl').value }])); renderGuru(); };
+}
+let JK = '';
+const putri = s => /perempuan|putri|^p$/i.test(String(s.JK).trim());
+const cocokJk = s => !JK || (JK === 'Putri') === putri(s);
+const pilihJk = ulang => `<select aria-label="Putra atau putri" onchange="JK=this.value;${ulang.replace(/"/g, '&quot;')}">${[['', 'Putra dan putri'], ['Putra', 'Putra'], ['Putri', 'Putri']].map(([v, l]) => `<option value="${v}" ${JK === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+function semKini() { const d = new Date(), y = d.getFullYear(); return d.getMonth() >= 6 ? `Ganjil ${y}/${y + 1}` : `Genap ${y - 1}/${y}`; }
+function eksporSantri() {
+  const data = SANTRI.filter(cocokJk).map(s => ({ NIS:s.NIS, Nama:s.NAMA, 'Jenis Kelamin':s.JK, TTL:s.TTL, Alamat:s.ALAMAT, Kelas:s.KELAS, 'Tahun Masuk':s.TAHUN_MASUK, 'Nama Wali':s.NAMA_WALI, 'HP Wali':String(s.HP_WALI), Status:s.STATUS }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data), 'Santri');
+  XLSX.writeFile(wb, `Data_Santri_${JK || 'Semua'}_${today()}.xlsx`);
+}
+function lembarRapor(p) {
+  const s = p.identitas, n = p.ringkasanNilai, sem = n.semester, [nama, ta] = sem.split(' ');
+  const ak = p.nilaiAkademik.filter(x => x.SEMESTER === sem || x.SEMESTER === nama);
+  const rata = a => a.length ? Math.round(a.reduce((t, x) => t + Number(x.NILAI), 0) / a.length) : '-';
+  const mapel = [...new Set(ak.map(x => String(x.MAPEL).trim()))];
+  const absen = p.absensi.filter(a => { const t = String(a.TANGGAL), y = Number(t.slice(0, 4)), awal = t.slice(5, 7) >= '07'; return (awal ? `Ganjil ${y}/${y + 1}` : `Genap ${y - 1}/${y}`) === sem; });
+  const hitung = v => absen.filter(a => a.STATUS === v).length;
+  const tabel = (kepala, isi) => `<table><thead><tr>${kepala.map(k => `<th>${k}</th>`).join('')}</tr></thead><tbody>${isi}</tbody></table>`;
+  const baris = a => `<tr>${a.map(v => `<td>${v}</td>`).join('')}</tr>`;
+  return `<section class="rapor">
+    <header><img src="logo.png" alt="" onerror="this.style.visibility='hidden'"><div><h2>Pondok Pesantren Taajul Ulum</h2><p>Laporan hasil belajar santri, semester ${esc(nama)} tahun ajaran ${esc(ta)}</p></div></header>
+    <div class="identitas"><span>Nama: <b>${esc(s.NAMA)}</b></span><span>Kelas: <b>${esc(s.KELAS)}</b></span><span>NIS: <b>${esc(s.NIS)}</b></span><span>Wali santri: <b>${esc(s.NAMA_WALI || '-')}</b></span></div>
+    <h4>Nilai mata pelajaran</h4>${tabel(['No', 'Mata pelajaran', 'Tamrin', 'Ujian'], mapel.map((m, i) => { const x = ak.filter(a => String(a.MAPEL).trim() === m); return baris([i + 1, esc(m), rata(x.filter(a => a.JENIS === 'TAMRIN')), rata(x.filter(a => a.JENIS !== 'TAMRIN'))]); }).join('') || '<tr><td colspan="4">Belum ada nilai.</td></tr>')}
+    <h4>Rekap penilaian</h4>${tabel(['Komponen', 'Bobot', 'Nilai'], [['Akhlak', '30%', n.akhlakAkhir], ['Kehadiran', '30%', n.nilaiAbsensi], ['Akademik', '20%', n.nilaiAkademik], [`Muhafadzoh (${esc(n.predikatMuh)})`, '20%', n.nilaiMuhafadzoh]].map(baris).join('') + `<tr class="total"><td colspan="2">Nilai akhir</td><td>${n.nilaiAkhir}</td></tr>`)}
+    <h4>Ketidakhadiran dan catatan</h4>${tabel(['Izin', 'Sakit', 'Alpa', 'Poin pelanggaran'], baris([hitung('IZIN'), hitung('SAKIT'), hitung('ALPA'), n.penguranganPoin]))}
+    <p class="hasil">Keterangan: <b>${n.statusNaik === 'MEMENUHI' ? 'Memenuhi syarat kenaikan kelas' : 'Belum memenuhi syarat kenaikan kelas'}</b></p>
+    <div class="ttd">${['Wali santri', 'Wali kelas', 'Pengasuh'].map(x => `<div>${x}<span></span></div>`).join('')}</div></section>`;
+}
+async function cetakRapor(daftar, sem = '') {
+  if (!daftar.length) return toast('Tidak ada santri.', true);
+  el('pageContent').innerHTML = `<div class="card">Menyiapkan ${daftar.length} rapor...</div>`;
+  let isi = '';
+  for (const nis of daftar) isi += lembarRapor(await api('ambilProfilSantri', [TOKEN, nis, sem]));
+  el('pageContent').innerHTML = `<div class="alat no-print"><button class="btn secondary" onclick="buka('${USER.role === 'WALI' ? 'santri' : 'nilai'}')">Kembali</button><button class="btn primary" onclick="window.print()">Cetak / simpan PDF</button></div>${isi}`;
+}
+function noWa(v) { const d = String(v || '').replace(/\D/g, '').replace(/^(62|0)/, ''); return d.length >= 8 ? '62' + d : ''; }
+async function renderKeuangan() {
+  await renderBayaran();
+  if (USER.role !== 'ADMIN') return;
+  el('pageContent').insertAdjacentHTML('afterbegin', `<div class="card"><h3>Tagihan lewat WhatsApp</h3><div class="alat">
+    <select id="tS" aria-label="Semester">${['Ganjil', 'Genap'].map(x => `<option ${semKini().startsWith(x) ? 'selected' : ''}>${x}</option>`).join('')}</select>
+    ${pilihJk('renderKeuangan()')}<input id="tN" type="number" min="0" aria-label="Nominal tagihan" placeholder="Tagihan per santri (Rp)"></div><div id="tList"></div></div>`);
+  const bayar = await api('ambilRekapBayaran', [TOKEN, '']);
+  try { el('tN').value = localStorage.getItem('tu_tagihan') || ''; } catch {}
+  const isi = () => {
+    const tagihan = Number(el('tN').value), sem = el('tS').value + ' ' + semKini().split(' ')[1];
+    try { localStorage.setItem('tu_tagihan', el('tN').value); } catch {}
+    if (!(tagihan > 0)) return el('tList').textContent = 'Isi nominal tagihan untuk melihat santri yang belum lunas.';
+    const rows = SANTRI.filter(s => s.STATUS === 'AKTIF' && cocokJk(s)).map(s => ({ s, sisa: tagihan - bayar.filter(b => String(b.NIS) === String(s.NIS) && b.SEMESTER === sem).reduce((t, b) => t + Number(b.NOMINAL), 0) })).filter(x => x.sisa > 0);
+    el('tList').innerHTML = `<p>${rows.length} santri belum lunas</p>` + rows.map(({ s, sisa }) => {
+      const no = noWa(s.HP_WALI);
+      const pesan = `Assalamu'alaikum Wr. Wb.\nYth. Bapak/Ibu ${s.NAMA_WALI || 'wali santri'},\nkami informasikan tagihan semester ${sem} atas nama ${s.NAMA} (kelas ${s.KELAS}) tersisa ${rp(sisa)}.\nMohon abaikan jika sudah membayar. Terima kasih.\nWassalamu'alaikum Wr. Wb.\nPondok Pesantren Taajul Ulum`;
+      return `<div class="abs-row"><span>${esc(s.NAMA)}<br><small>${rp(sisa)}</small></span>${no ? `<a class="btn primary" target="_blank" rel="noopener" href="https://wa.me/${no}?text=${encodeURIComponent(pesan)}" onclick="this.textContent='Sudah dibuka'">Kirim WA</a>` : '<small>No. HP wali kosong</small>'}</div>`;
+    }).join('');
+  };
+  el('tN').oninput = el('tS').onchange = isi;
+  isi();
 }
 cekSesi();
 </script>
