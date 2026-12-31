@@ -106,6 +106,17 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .grup{display:none}.menu-hp h4{margin:0 0 8px;font-size:12px;color:var(--muted)}
 @media(min-width:900px){.menu-hp{display:none}.grup{display:block;flex-shrink:0;align-self:flex-start;margin:10px 0 2px 16px;font-size:11px;font-weight:700;color:#bfe3d0}
 .bnav{padding:8px 16px;font-size:13px}.side-profil{padding-bottom:6px}.side-profil img{width:56px;height:56px;padding:5px}}
+.menu-btn{display:none}
+@media(max-width:899px){
+.bottom-nav{align-items:flex-end;justify-content:space-between}.bnav{flex:1}
+.bnav[data-b=beranda]{order:1}.bnav[data-b=absensi],.bnav[data-b=jadwal]:not(.hp-hide){order:2}.menu-btn{display:flex;order:3}.bnav[data-b=santri]{order:4}.bnav[data-b=pengguna]{order:5}
+.menu-btn .bulat{width:56px;height:56px;margin-top:-30px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;border:4px solid var(--bg)}}
+#laci{width:100%;max-width:560px;margin:auto auto 0;border:0;padding:0;border-radius:24px 24px 0 0;max-height:82vh;color:var(--text);animation:naik .22s ease-out}
+#laci::backdrop{background:#0007}.laci-isi{padding:16px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+.laci-atas{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}#laci h4{margin:0 0 8px;font-size:12px;color:var(--muted)}#laci .menu-grid{display:grid;margin-bottom:14px}
+@keyframes naik{from{transform:translateY(100%)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){#laci{animation:none}}
+@media(max-width:899px){.kartu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.k{padding:11px}.k small{display:block;font-size:11px;min-height:30px}.k strong{font-size:24px}.k span{display:block;font-size:10px}}
 </style>
 </head>
 <body>
@@ -258,7 +269,8 @@ function initApp() {
   el('loginPage').classList.add('hidden'); el('app').classList.remove('hidden');
   el('heroRole').textContent = USER.nama + ' • ' + USER.role;
   el('userPill').textContent = 'Keluar';
-  document.querySelector('.bottom-nav').innerHTML = `<div class="side-profil"><img src="logo.png" alt="" onerror="this.style.display='none'"><strong>${esc(USER.nama)}</strong><small>${esc(USER.role)}</small><button onclick="keluar()">Keluar</button></div>` + Object.keys(NAMA).filter(boleh).map(k => `${judulGrup(k)}<button class="bnav ${['beranda','jadwal','absensi','santri','pengguna'].includes(k)?'':'hp-hide'}" data-b="${k}" onclick="buka('${k}',this)">${svg(k)}<span>${NAMA[k]}</span></button>`).join('');
+  document.querySelector('.bottom-nav').innerHTML = `<div class="side-profil"><img src="logo.png" alt="" onerror="this.style.display='none'"><strong>${esc(USER.nama)}</strong><small>${esc(USER.role)}</small><button onclick="keluar()">Keluar</button></div>` + Object.keys(NAMA).filter(boleh).map(k => `${judulGrup(k)}<button class="bnav ${['beranda', boleh('absensi') ? 'absensi' : 'jadwal', 'santri', 'pengguna'].includes(k)?'':'hp-hide'}" data-b="${k}" onclick="buka('${k}',this)">${svg(k)}<span>${NAMA[k]}</span></button>`).join('');
+  document.querySelector('.bottom-nav').insertAdjacentHTML('beforeend', '<button class="bnav menu-btn" type="button" aria-haspopup="dialog" onclick="bukaLaci()"><span class="bulat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/></svg></span><span>Menu</span></button>');
   buka('beranda');
   pengingatAgenda().catch(() => toast('Pengingat agenda gagal dimuat.', true));
 }
@@ -291,10 +303,8 @@ function buka(page, bnav) {
 /* ---------- 1. BERANDA (GAYA NU ONLINE) ---------- */
 async function renderBeranda() {
   const menu = Object.keys(NAMA).filter(k => k !== 'beranda' && boleh(k));
-  const pastel = { kalender:['#e2effa','#20608f'], hafalan:['#e6f2e0','#3f7020'], log:['#eceae6','#5a5348'], rekap:['#eef0dc','#6b6416'], guru:['#e6e9fb','#3d4ba8'], jadwal:['#e8f0d8','#55701a'], santri:['#e3f0ff','#1d5fa8'], nilai:['#efe8ff','#5b3fb0'], absensi:['#ddf3e7','#0e7a53'], qr:['#e0f4f6','#0d6e7a'], pelanggaran:['#fde6e4','#b0362b'], prestasi:['#fdf0d5','#96660a'], bayaran:['#fce5ef','#a62f68'], pengguna:['#e9edf0','#43565f'] };
   el('pageContent').innerHTML = `
     <div id="dashAtas"></div>
-    <div class="menu-hp">${GRUP.map(([judul, isi]) => { const a = isi.filter(k => menu.includes(k)); return a.length ? `<h4>${judul}</h4><div class="menu-grid">${a.map(k => `<button class="menu-item" onclick="buka('${k}')"><div class="ic" style="background:${pastel[k][0]};color:${pastel[k][1]}">${svg(k)}</div><span>${NAMA[k]}</span></button>`).join('')}</div>` : ''; }).join('')}</div>
     <div class="search-bar"><input aria-label="Cari santri" placeholder="Cari santri (NIS / nama), lalu Enter" onkeydown="if(event.key==='Enter'){window._q=this.value;buka('santri');}"></div>
     <div id="dashGrafik"></div><h3>Jadwal hari ini</h3><div id="dashJadwal">Memuat...</div>`;
   jadwalHariIni();
@@ -894,6 +904,22 @@ async function pengingatAgenda() {
   d.addEventListener('close', () => { try { localStorage.setItem(kunci, tanda); } catch {} d.remove(); });
   d.querySelector('[data-t]').onclick = () => d.close();
   d.querySelector('[data-k]').onclick = () => { d.close(); buka('kalender'); };
+  d.showModal();
+}
+const pastel = { kalender:['#e2effa','#20608f'], hafalan:['#e6f2e0','#3f7020'], log:['#eceae6','#5a5348'], rekap:['#eef0dc','#6b6416'], guru:['#e6e9fb','#3d4ba8'], jadwal:['#e8f0d8','#55701a'], santri:['#e3f0ff','#1d5fa8'], nilai:['#efe8ff','#5b3fb0'], absensi:['#ddf3e7','#0e7a53'], qr:['#e0f4f6','#0d6e7a'], pelanggaran:['#fde6e4','#b0362b'], prestasi:['#fdf0d5','#96660a'], bayaran:['#fce5ef','#a62f68'], pengguna:['#e9edf0','#43565f'] };
+function bukaLaci() {
+  if (document.getElementById('laci')) return;
+  const d = document.createElement('dialog');
+  d.id = 'laci';
+  d.setAttribute('aria-label', 'Semua menu');
+  d.innerHTML = `<div class="laci-isi"><div class="laci-atas"><strong>Semua menu</strong><button class="btn secondary" data-tutup>Tutup</button></div>${GRUP.map(([judul, isi]) => { const a = isi.filter(boleh); return a.length ? `<h4>${judul}</h4><div class="menu-grid">${a.map(k => `<button class="menu-item" data-m="${k}"><div class="ic" style="background:${pastel[k][0]};color:${pastel[k][1]}">${svg(k)}</div><span>${NAMA[k]}</span></button>`).join('')}</div>` : ''; }).join('')}</div>`;
+  document.body.appendChild(d);
+  d.addEventListener('close', () => d.remove());
+  d.onclick = e => {
+    if (e.target === d || e.target.closest('[data-tutup]')) return d.close();
+    const b = e.target.closest('[data-m]');
+    if (b) { d.close(); buka(b.dataset.m, document.querySelector(`.bnav[data-b="${b.dataset.m}"]`)); }
+  };
   d.showModal();
 }
 cekSesi();
