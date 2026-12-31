@@ -96,6 +96,12 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .rapor table{white-space:normal}.rapor th,.rapor td{border:1px solid #9aa9a2;padding:5px 8px;color:#111}.rapor th{background:#e8f3ed}.total td{font-weight:800}
 .ttd{display:flex;justify-content:space-between;text-align:center;margin-top:26px}.ttd div{width:28%}.ttd span{display:block;border-bottom:1px solid #333;height:56px}
 @media print{@page{size:A4;margin:12mm}.rapor{border:0;padding:0;margin:0;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.sandi{position:relative}.sandi input{padding-right:48px}.sandi button{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:0;padding:8px;color:var(--muted);display:flex}.sandi button.aktif{color:var(--brand)}
+.rapor{position:relative}.rapor>.air{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:55%;max-width:340px;opacity:.08;pointer-events:none;z-index:1}
+.catatan{border:1px solid #9aa9a2;min-height:44px;padding:8px;white-space:pre-wrap}
+@media print{.rapor>.air{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.kal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.kal button{background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 0;min-height:48px}.kal button.luar{opacity:.4}.kal button.dipilih{background:var(--soft);border-color:var(--brand);font-weight:800}.kal i{display:block;font-style:normal;font-size:10px;color:var(--brand);min-height:13px}
+.log{border-bottom:1px solid var(--line);padding:9px 0;font-size:13px}.log pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;border-radius:8px;font-size:11px}
 </style>
 </head>
 <body>
@@ -179,6 +185,10 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&l
 const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
 const today = () => new Date().toLocaleDateString('sv-SE');
 const ICON = {
+  kalender:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M14 13h3M7 17h3"/>',
+  hafalan:'<path d="M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1 2-2 5-2 9-1V5c-4-1-7-1-9 1zM12 6v14"/>',
+  log:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',
+  rekap:'<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/>',
   guru:'<path d="M2 9l10-5 10 5-10 5zM6 12v5c3 3 9 3 12 0v-5M22 9v6"/>',
   jadwal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 15h8"/>',
   beranda:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
@@ -192,11 +202,12 @@ const ICON = {
   pengguna:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'
 };
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
-const NAMA = { beranda:'Beranda', jadwal:'Jadwal', absensi:'Absensi', santri:'Santri', guru:'Guru', nilai:'Nilai', qr:'Scan QR', pelanggaran:'Pelanggaran', prestasi:'Prestasi', bayaran:'Bayaran', pengguna:'Akun' };
+const NAMA = { beranda:'Beranda', jadwal:'Jadwal', absensi:'Absensi', rekap:'Rekap', kalender:'Kalender', hafalan:'Hafalan', log:'Log Aktivitas', santri:'Santri', guru:'Guru', nilai:'Nilai', qr:'Scan QR', pelanggaran:'Pelanggaran', prestasi:'Prestasi', bayaran:'Bayaran', pengguna:'Akun' };
 const SESI = ['SEKOLAH','WAJIB BELAJAR','SOROGAN'], HARI = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
 const JENIS = ['PELAJARAN','WAJIB BELAJAR','SOROGAN'];
+const LABEL_J = { PELAJARAN:'Sekolah', 'WAJIB BELAJAR':'Wajib belajar', SOROGAN:'Sorogan' };
 const pilihan = a => a.map(x => `<option>${x}</option>`).join('');
-const AKSES = { ADMIN:Object.keys(ICON), GURU:['beranda','jadwal','santri','nilai','absensi','qr','pelanggaran','prestasi','pengguna'], ABSENTOR:['beranda','guru','jadwal','santri','absensi','qr','pengguna'], WALI:['beranda','jadwal','santri','bayaran','pengguna'] };
+const AKSES = { ADMIN:Object.keys(ICON), GURU:['beranda','kalender','hafalan','rekap','jadwal','santri','nilai','absensi','qr','pelanggaran','prestasi','pengguna'], ABSENTOR:['beranda','kalender','rekap','guru','jadwal','santri','absensi','qr','pengguna'], WALI:['beranda','jadwal','santri','bayaran','pengguna'] };
 const boleh = p => (AKSES[USER.role] || []).includes(p);
 document.querySelectorAll('.bnav').forEach(b => b.querySelector('.b-ic').innerHTML = svg(b.dataset.b));
 
@@ -263,13 +274,17 @@ function buka(page, bnav) {
   else if (page==='pelanggaran') renderPelanggaran();
   else if (page==='prestasi') renderPrestasi();
   else if (page==='bayaran') renderKeuangan();
+  else if (page==='rekap') renderRekap();
+  else if (page==='kalender') renderKalender();
+  else if (page==='hafalan') renderHafalan();
+  else if (page==='log') renderLog();
   else if (page==='pengguna') renderAkun();
 }
 
 /* ---------- 1. BERANDA (GAYA NU ONLINE) ---------- */
 async function renderBeranda() {
   const menu = Object.keys(NAMA).filter(k => k !== 'beranda' && boleh(k));
-  const pastel = { guru:['#e6e9fb','#3d4ba8'], jadwal:['#e8f0d8','#55701a'], santri:['#e3f0ff','#1d5fa8'], nilai:['#efe8ff','#5b3fb0'], absensi:['#ddf3e7','#0e7a53'], qr:['#e0f4f6','#0d6e7a'], pelanggaran:['#fde6e4','#b0362b'], prestasi:['#fdf0d5','#96660a'], bayaran:['#fce5ef','#a62f68'], pengguna:['#e9edf0','#43565f'] };
+  const pastel = { kalender:['#e2effa','#20608f'], hafalan:['#e6f2e0','#3f7020'], log:['#eceae6','#5a5348'], rekap:['#eef0dc','#6b6416'], guru:['#e6e9fb','#3d4ba8'], jadwal:['#e8f0d8','#55701a'], santri:['#e3f0ff','#1d5fa8'], nilai:['#efe8ff','#5b3fb0'], absensi:['#ddf3e7','#0e7a53'], qr:['#e0f4f6','#0d6e7a'], pelanggaran:['#fde6e4','#b0362b'], prestasi:['#fdf0d5','#96660a'], bayaran:['#fce5ef','#a62f68'], pengguna:['#e9edf0','#43565f'] };
   el('pageContent').innerHTML = `
     <div id="dashAtas"></div>
     <div class="menu-grid">${menu.map(k => `<button class="menu-item" onclick="buka('${k}')"><div class="ic" style="background:${pastel[k][0]};color:${pastel[k][1]}">${svg(k)}</div><span>${NAMA[k]}</span></button>`).join('')}</div>
@@ -310,18 +325,18 @@ async function jadwalHariIni() {
   const hari = new Date().toLocaleDateString('id-ID', { weekday:'long' });
   const rows = urut((await api('ambilJadwal', [TOKEN])).filter(j => j.HARI === hari));
   if (!el('dashJadwal')) return;
-  el('dashJadwal').innerHTML = `<div class="tiga">${JENIS.map(t => `<div class="card"><h3>${t === 'PELAJARAN' ? 'Pelajaran' : t === 'SOROGAN' ? 'Sorogan' : 'Wajib belajar'}</h3>${rows.filter(j => j.JENIS === t).map(j => `<div class="abs-row"><span>${esc(j.KEGIATAN)}<br><small>${esc(j.KELAS || 'Semua kelas')} ${esc(j.PENGAJAR)}</small></span><span>${esc(j.JAM)}</span></div>`).join('') || '<small>Tidak ada jadwal.</small>'}</div>`).join('')}</div>`;
+  el('dashJadwal').innerHTML = `<div class="tiga">${JENIS.map(t => `<div class="card"><h3>${LABEL_J[t]}</h3>${rows.filter(j => j.JENIS === t).map(j => `<div class="abs-row"><span>${esc(j.KEGIATAN)}<br><small>${esc(j.KELAS || 'Semua kelas')} ${esc(j.PENGAJAR)}</small></span><span>${esc(j.JAM)}</span></div>`).join('') || '<small>Tidak ada jadwal.</small>'}</div>`).join('')}</div>`;
 }
 async function renderJadwal(jenis = 'PELAJARAN') {
   const rows = (await api('ambilJadwal', [TOKEN])).filter(j => j.JENIS === jenis);
   urut(rows).sort((a, b) => HARI.indexOf(a.HARI) - HARI.indexOf(b.HARI));
   const adm = USER.role === 'ADMIN';
-  el('pageContent').innerHTML = `<div class="tabs">${JENIS.map(t => `<button class="tab ${t === jenis ? 'active' : ''}" onclick="renderJadwal('${t}')">${t}</button>`).join('')}</div>
+  el('pageContent').innerHTML = `<div class="tabs">${JENIS.map(t => `<button class="tab ${t === jenis ? 'active' : ''}" onclick="renderJadwal('${t}')">${LABEL_J[t]}</button>`).join('')}</div>
   ${adm ? `<div class="card no-print"><h3>Tambah jadwal</h3><form id="fJ" class="grid-2">
     <div class="field"><label>Hari</label><select id="jH">${pilihan(HARI)}</select></div>
     <div class="field"><label>Jam</label><input id="jJ" required placeholder="19.00-20.00"></div>
     <div class="field"><label>Kelas (kosong = semua)</label><input id="jK"></div>
-    <div class="field"><label>Pelajaran / kitab / kegiatan</label><input id="jN" required></div>
+    <div class="field"><label>Mapel / kitab / kegiatan</label><input id="jN" required></div>
     <div class="field"><label>Pengajar</label><input id="jP"></div>
     <div><button class="btn primary">Simpan jadwal</button></div></form></div>` : ''}
   <div class="card"><div class="table-wrap"><table><thead><tr><th>Hari</th><th>Jam</th><th>Kegiatan</th><th>Kelas</th><th>Pengajar</th><th></th></tr></thead><tbody>
@@ -396,7 +411,7 @@ async function renderNilai(tab) {
     el('fAd').onsubmit = async e => { e.preventDefault(); const [n,k]=el('adN').value.split('|'); toast(await api('simpanNilaiAkademik', [TOKEN, { NIS:n, KELAS:k, JENIS:el('adJ').value, SEMESTER:el('adS').value, MAPEL:el('adM').value, NILAI:el('adV').value }])); };
   } else if (tab === 'muhafadzoh') {
     el('nilaiBody').innerHTML = `<div class="card"><h3>Muhafadzoh (Bobot 20%)</h3>
-      <div class="notice">Jayyid = <strong>100</strong> • Mutawassith = <strong>70</strong> (minimal naik kelas) • Rodi' = <strong>40</strong></div>
+      <div class="notice">Jayyid = <strong>100</strong> • Mutawassith = <strong>70</strong> • Rodi' = <strong>40</strong></div>
       <form id="fMh">
         <div class="field"><label>Santri</label><select id="mhN">${opt}</select></div>
         <div class="field"><label>Setoran Mingguan</label><input type="number" id="mhS" value="0" min="0"></div>
@@ -410,21 +425,25 @@ async function renderNilai(tab) {
         <div class="field"><label>Santri</label><select id="hfN">${opt}</select></div>
         <div class="field"><label>Kitab / Surat</label><input id="hfK" required placeholder="Contoh: Jurumiyah / Juz 30"></div>
         <div class="field"><label>Batas Hafalan</label><input id="hfB" placeholder="Bait / Ayat"></div>
+        <div class="field"><label>Jumlah bait / ayat</label><input id="hfJ" type="number" min="0" required></div>
         <div class="field"><label>Status</label><select id="hfS"><option>LANCAR</option><option>MURAJAAH</option><option>BELUM</option></select></div>
         <button class="btn primary">Simpan Hafalan</button>
       </form></div>`;
-    el('fHf').onsubmit = async e => { e.preventDefault(); const [n,k]=el('hfN').value.split('|'); toast(await api('simpanHafalan', [TOKEN, { NIS:n, KELAS:k, KITAB_SURAT:el('hfK').value, BATAS_HAFALAN:el('hfB').value, STATUS:el('hfS').value }])); };
+    el('fHf').onsubmit = async e => { e.preventDefault(); const [n,k]=el('hfN').value.split('|'); toast(await api('simpanHafalan', [TOKEN, { NIS:n, KELAS:k, KITAB_SURAT:el('hfK').value, BATAS_HAFALAN:el('hfB').value, JUMLAH:el('hfJ').value, STATUS:el('hfS').value }])); };
   } else if (tab === 'raport') {
     const sem = window._SEM || semKini();
     const jkNis = new Set(SANTRI.filter(cocokJk).map(s => String(s.NIS)));
-    const rkp = (await api('ambilRekapNilai', [TOKEN, sem, ''])).filter(x => jkNis.has(String(x.nis)));
+    const semua = await api('ambilRekapNilai', [TOKEN, sem, '']);
+    const aktif = new Set(SANTRI.filter(s => s.STATUS === 'AKTIF').map(s => String(s.NIS)));
+    semua.forEach(x => { x.predikat = predikat(x.nilaiAkhir)[0]; x.peringkat = aktif.has(String(x.nis)) ? 1 + semua.filter(y => aktif.has(String(y.nis)) && String(y.kelas) === String(x.kelas) && y.nilaiAkhir > x.nilaiAkhir).length : '-'; });
+    const rkp = semua.filter(x => jkNis.has(String(x.nis)));
     window._LAST_REKAP = rkp;
     const ta = semKini().split(' ')[1];
     el('nilaiBody').innerHTML = `<div class="card"><h3>Rapor dan kenaikan kelas</h3><div class="alat no-print">
       <select aria-label="Semester" onchange="window._SEM=this.value;renderNilai('raport')">${['Ganjil','Genap'].map(x => `<option ${sem === x + ' ' + ta ? 'selected' : ''}>${x} ${ta}</option>`).join('')}</select>
       ${pilihJk("renderNilai('raport')")}<button class="btn secondary" onclick="exportExcel()">Ekspor Excel</button><button class="btn primary" id="rSemua">Cetak semua rapor</button></div>
-      <div class="table-wrap"><table><thead><tr><th>Nama</th><th>Kelas</th><th>Nilai akhir</th><th>Status</th><th></th></tr></thead><tbody>
-      ${rkp.map(x => `<tr><td>${esc(x.nama)}</td><td>${esc(x.kelas)}</td><td><strong>${x.nilaiAkhir}</strong></td><td><span class="badge ${x.statusNaik === 'MEMENUHI' ? '' : 'off'}">${x.statusNaik}</span></td><td><button class="btn secondary" data-r="${esc(x.nis)}">Rapor</button></td></tr>`).join('') || '<tr><td colspan="5">Belum ada data.</td></tr>'}
+      <div class="table-wrap"><table><thead><tr><th>Nama</th><th>Kelas</th><th>Nilai akhir</th><th>Predikat</th><th>Peringkat</th><th>Status</th><th></th></tr></thead><tbody>
+      ${rkp.map(x => `<tr><td>${esc(x.nama)}</td><td>${esc(x.kelas)}</td><td><strong>${x.nilaiAkhir}</strong></td><td>${x.predikat}</td><td>${x.peringkat}</td><td><span class="badge ${x.statusNaik === 'MEMENUHI' ? '' : 'off'}">${x.statusNaik}</span></td><td><button class="btn secondary" data-r="${esc(x.nis)}">Rapor</button></td></tr>`).join('') || '<tr><td colspan="5">Belum ada data.</td></tr>'}
       </tbody></table></div></div>`;
     document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => cetakRapor([b.dataset.r], sem));
     el('rSemua').onclick = () => cetakRapor(rkp.map(x => x.nis), sem);
@@ -583,7 +602,9 @@ function riwayat(p) {
   const adm = USER.role === 'ADMIN';
   const hapus = (j, id) => adm ? ` <button class="btn secondary" data-jenis="${j}" data-hapus="${esc(id)}">Hapus</button>` : '';
   const blok = (judul, isi) => `<div class="card"><h3>${judul}</h3>${isi.join('') || '<small>Belum ada catatan.</small>'}</div>`;
-  return blok('Kehadiran', SESI.map(s => { const x = p.absensi.filter(a => (a.SESI || 'SEKOLAH') === s); return `<div class="abs-row"><span>${s}</span><span>${x.filter(a => a.STATUS === 'HADIR').length} dari ${x.length}</span></div>`; }))
+  const uang = (p.pembayaran || []).map(x => `<div class="abs-row"><span>${esc(x.SEMESTER)}<br><small>${rp(Number(x.NOMINAL))}</small></span><span>${hapus('PEMBAYARAN', x.ID)}</span></div>`);
+  const nilai = p.nilaiAkademik.map(x => `<div class="abs-row"><span>${esc(x.MAPEL)}, ${esc(x.JENIS)}: ${esc(x.NILAI)}<br><small>${esc(x.SEMESTER)}</small></span><span>${hapus('NILAI_AKADEMIK', x.ID)}</span></div>`);
+  return blok('Nilai akademik', nilai) + (USER.role === 'ADMIN' || USER.role === 'WALI' ? blok('Pembayaran', uang) : '') + blok('Kehadiran', SESI.map(s => { const x = p.absensi.filter(a => (a.SESI || 'SEKOLAH') === s); return `<div class="abs-row"><span>${s}</span><span>${x.filter(a => a.STATUS === 'HADIR').length} dari ${x.length}</span></div>`; }))
     + blok('Pelanggaran', p.pelanggaran.map(x => `<div class="abs-row"><span>${esc(x.TANGGAL)}, ${esc(x.JENIS)} (${esc(x.POIN)} poin)<br><small>${esc(x.STATUS_HUKUMAN)}</small></span><span>${x.STATUS_HUKUMAN !== 'SELESAI' && ['ADMIN','GURU'].includes(USER.role) ? `<button class="btn primary" data-selesai="${esc(x.ID)}">Selesai</button>` : ''}${hapus('PELANGGARAN', x.ID)}</span></div>`))
     + blok('Prestasi', p.prestasi.map(x => `<div class="abs-row"><span>${esc(x.JUDUL)} (${esc(x.TINGKAT)})</span><span>${hapus('PRESTASI', x.ID)}</span></div>`));
 }
@@ -608,8 +629,8 @@ async function renderGuru() {
     <div class="field"><label>Nama</label><input id="gNm" required></div><div class="field"><label>No. HP</label><input id="gHp"></div>
     <div class="field"><label>Mapel / kitab</label><input id="gMp"></div><div class="field"><label>Kelas tugas</label><input id="gKl"></div>
     <div><button class="btn primary">Simpan guru</button></div></form></div>` : '') +
-    `<div class="card"><h3>Absensi guru hari ini</h3>${list.map((x, i) => `<div class="abs-row"><span>${esc(x.NAMA)}<br><small>${esc(x.MAPEL)}</small></span><span><button class="btn primary" data-g="${i}" data-m="MASUK">Masuk</button> <button class="btn secondary" data-g="${i}" data-m="KELUAR">Pulang</button>${adm ? ` <button class="btn secondary" data-e="${i}">Ubah</button>` : ''}</span></div>`).join('') || '<small>Belum ada data guru.</small>'}</div>`;
-  document.querySelectorAll('[data-g]').forEach(b => b.onclick = async () => { const x = list[b.dataset.g]; toast(await api('simpanAbsensiGuru', [TOKEN, { ID_GURU:x.ID, NAMA_GURU:x.NAMA, MODE:b.dataset.m }])); });
+    `<div class="card"><h3>Absensi guru hari ini</h3>${list.map((x, i) => `<div class="abs-row"><span>${esc(x.NAMA)}<br><small>${esc(x.MAPEL)}</small></span><span><button class="btn primary" data-g="${i}" data-m="MASUK">Masuk</button> <button class="btn secondary" data-g="${i}" data-m="KELUAR">Pulang</button> ${['IZIN','SAKIT','ALPA'].map(v => `<button class="btn secondary" data-g="${i}" data-s="${v}">${v}</button>`).join(' ')}${adm ? ` <button class="btn secondary" data-e="${i}">Ubah</button>` : ''}</span></div>`).join('') || '<small>Belum ada data guru.</small>'}</div>`;
+  document.querySelectorAll('[data-g]').forEach(b => b.onclick = async () => { const x = list[b.dataset.g]; toast(await api('simpanAbsensiGuru', [TOKEN, { ID_GURU:x.ID, NAMA_GURU:x.NAMA, MODE:b.dataset.m, STATUS:b.dataset.s || 'HADIR' }])); });
   document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const x = list[b.dataset.e]; el('gId').value = x.ID; el('gNm').value = x.NAMA; el('gHp').value = x.NO_HP; el('gMp').value = x.MAPEL; el('gKl').value = x.KELAS_TUGAS; scrollTo(0, 0); });
   if (adm) el('fG').onsubmit = async e => { e.preventDefault(); toast(await api('simpanGuru', [TOKEN, { ID:el('gId').value, NAMA:el('gNm').value, NO_HP:el('gHp').value, MAPEL:el('gMp').value, KELAS_TUGAS:el('gKl').value }])); renderGuru(); };
 }
@@ -632,12 +653,17 @@ function lembarRapor(p) {
   const hitung = v => absen.filter(a => a.STATUS === v).length;
   const tabel = (kepala, isi) => `<table><thead><tr>${kepala.map(k => `<th>${k}</th>`).join('')}</tr></thead><tbody>${isi}</tbody></table>`;
   const baris = a => `<tr>${a.map(v => `<td>${v}</td>`).join('')}</tr>`;
-  return `<section class="rapor">
+  const bobot = v => Math.round(Number(v) * 100) / 100;
+  const [pred, ket] = predikat(n.nilaiAkhir);
+  const bisa = USER.role === 'ADMIN' || (USER.role === 'GURU' && String(USER.kelasTugas) === String(s.KELAS));
+  return `<section class="rapor"><img class="air" src="logo.png" alt="" onerror="this.remove()">
     <header><img src="logo.png" alt="" onerror="this.style.visibility='hidden'"><div><h2>Pondok Pesantren Taajul Ulum</h2><p>Laporan hasil belajar santri, semester ${esc(nama)} tahun ajaran ${esc(ta)}</p></div></header>
     <div class="identitas"><span>Nama: <b>${esc(s.NAMA)}</b></span><span>Kelas: <b>${esc(s.KELAS)}</b></span><span>NIS: <b>${esc(s.NIS)}</b></span><span>Wali santri: <b>${esc(s.NAMA_WALI || '-')}</b></span></div>
-    <h4>Nilai mata pelajaran</h4>${tabel(['No', 'Mata pelajaran', 'Tamrin', 'Ujian'], mapel.map((m, i) => { const x = ak.filter(a => String(a.MAPEL).trim() === m); return baris([i + 1, esc(m), rata(x.filter(a => a.JENIS === 'TAMRIN')), rata(x.filter(a => a.JENIS !== 'TAMRIN'))]); }).join('') || '<tr><td colspan="4">Belum ada nilai.</td></tr>')}
-    <h4>Rekap penilaian</h4>${tabel(['Komponen', 'Bobot', 'Nilai'], [['Akhlak', '30%', n.akhlakAkhir], ['Kehadiran', '30%', n.nilaiAbsensi], ['Akademik', '20%', n.nilaiAkademik], [`Muhafadzoh (${esc(n.predikatMuh)})`, '20%', n.nilaiMuhafadzoh]].map(baris).join('') + `<tr class="total"><td colspan="2">Nilai akhir</td><td>${n.nilaiAkhir}</td></tr>`)}
-    <h4>Ketidakhadiran dan catatan</h4>${tabel(['Izin', 'Sakit', 'Alpa', 'Poin pelanggaran'], baris([hitung('IZIN'), hitung('SAKIT'), hitung('ALPA'), n.penguranganPoin]))}
+    <h4>Nilai mata pelajaran</h4>${tabel(['No', 'Mata pelajaran', 'Tamrin', 'Ujian', 'Rata-rata'], mapel.map((m, i) => { const x = ak.filter(a => String(a.MAPEL).trim() === m); const t = rata(x.filter(a => a.JENIS === 'TAMRIN')), uj = rata(x.filter(a => a.JENIS !== 'TAMRIN')); return baris([i + 1, esc(m), t, uj, t === '-' ? uj : uj === '-' ? t : (t + uj) / 2]); }).join('') || '<tr><td colspan="5">Belum ada nilai.</td></tr>')}
+    <h4>Rekap penilaian</h4>${tabel(['Komponen', 'Bobot', 'Nilai', 'Nilai mentah'], [['Akhlak', 30, n.akhlakAkhir], ['Absensi', 30, n.nilaiAbsensi], ['Akademik', 20, n.nilaiAkademik], [`Muhafadzoh (${esc(n.predikatMuh)})`, 20, n.nilaiMuhafadzoh]].map(([k, b, v]) => baris([k, b + '%', `<b>${bobot(v * b / 100)}</b>`, `<small>${v}</small>`])).join('') + `<tr class="total"><td colspan="2">Nilai akhir</td><td>${n.nilaiAkhir}</td><td>${pred} (${ket})</td></tr>`)}
+    <h4>Ketidakhadiran dan peringkat</h4>${tabel(['Izin', 'Sakit', 'Alpa', 'Poin pelanggaran', 'Peringkat kelas'], baris([hitung('IZIN'), hitung('SAKIT'), hitung('ALPA'), n.penguranganPoin, s.STATUS === 'AKTIF' ? `${p.peringkat} dari ${p.jumlahSekelas}` : '-']))}
+    <h4>Catatan wali kelas</h4><div class="catatan">${esc(p.catatan) || '&nbsp;'}</div>
+    ${bisa ? `<div class="no-print"><textarea rows="2" aria-label="Catatan wali kelas" data-nis="${esc(s.NIS)}" data-sem="${esc(sem)}">${esc(p.catatan)}</textarea><button class="btn secondary" data-catat>Simpan catatan</button></div>` : ''}
     <p class="hasil">Keterangan: <b>${n.statusNaik === 'MEMENUHI' ? 'Memenuhi syarat kenaikan kelas' : 'Belum memenuhi syarat kenaikan kelas'}</b></p>
     <div class="ttd">${['Wali santri', 'Wali kelas', 'Pengasuh'].map(x => `<div>${x}<span></span></div>`).join('')}</div></section>`;
 }
@@ -645,8 +671,13 @@ async function cetakRapor(daftar, sem = '') {
   if (!daftar.length) return toast('Tidak ada santri.', true);
   el('pageContent').innerHTML = `<div class="card">Menyiapkan ${daftar.length} rapor...</div>`;
   let isi = '';
-  for (const nis of daftar) isi += lembarRapor(await api('ambilProfilSantri', [TOKEN, nis, sem]));
+  for (const nis of daftar) isi += lembarRapor(await api('infoRapor', [TOKEN, nis, sem]));
   el('pageContent').innerHTML = `<div class="alat no-print"><button class="btn secondary" onclick="buka('${USER.role === 'WALI' ? 'santri' : 'nilai'}')">Kembali</button><button class="btn primary" onclick="window.print()">Cetak / simpan PDF</button></div>${isi}`;
+  document.querySelectorAll('[data-catat]').forEach(b => b.onclick = async () => {
+    const t = b.previousElementSibling; b.disabled = true;
+    try { toast(await api('simpanCatatanWali', [TOKEN, { NIS:t.dataset.nis, SEMESTER:t.dataset.sem, CATATAN:t.value }])); b.closest('section').querySelector('.catatan').textContent = t.value; }
+    finally { b.disabled = false; }
+  });
 }
 function noWa(v) { const d = String(v || '').replace(/\D/g, '').replace(/^(62|0)/, ''); return d.length >= 8 ? '62' + d : ''; }
 async function renderKeuangan() {
@@ -702,6 +733,139 @@ async function imporSantri(input) {
   if (!confirm(`Impor ${data.length} santri? NIS yang sudah ada akan diperbarui.`)) return;
   toast(await api('simpanSantriMassal', [TOKEN, data]));
   renderSantri();
+}
+const predikat = v => v >= 90 ? ['Mumtaz','Istimewa'] : v >= 80 ? ['Jayyid Jiddan','Sangat Baik'] : v >= 70 ? ['Jayyid','Baik'] : v >= 60 ? ['Maqbul','Cukup'] : v >= 50 ? ["Dha'if",'Lemah'] : ["Dha'if Jiddan",'Sangat Lemah'];
+/* ---------- REKAP ABSENSI ---------- */
+function renderRekap() {
+  el('pageContent').innerHTML = `<div class="card no-print"><h3>Rekap absensi</h3><div class="alat">
+    <select id="kJ" aria-label="Kategori"><option value="santri">Santri</option><option value="guru">Guru</option></select>
+    <select id="kP" aria-label="Periode"><option value="h">Harian</option><option value="m">Mingguan</option><option value="b" selected>Bulanan</option><option value="s">Semester</option></select>
+    <input type="date" id="kD" aria-label="Dari tanggal"><input type="date" id="kS" aria-label="Sampai tanggal">
+    <input id="kK" placeholder="Kelas"><input id="kN" placeholder="Nama">
+    <button class="btn secondary" id="kX">Unduh Excel</button><button class="btn secondary" onclick="window.print()">Cetak</button></div></div><div id="kH"></div>`;
+  let data = { santri:[], guru:[] }, tampil = [];
+  const gambar = () => {
+    const guru = el('kJ').value === 'guru', k = el('kK').value.trim(), nm = el('kN').value.trim().toLowerCase();
+    el('kK').classList.toggle('hidden', guru);
+    tampil = data[el('kJ').value].filter(a => String(a.nama).toLowerCase().includes(nm) && (guru || !k || String(a.kelas) === k)).sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+    const jumlah = {};
+    tampil.forEach(a => { const x = jumlah[a.nama + '|' + (a.kelas || '')] ||= { HADIR:0, IZIN:0, SAKIT:0, ALPA:0 }; x[a.status]++; });
+    const kepala = guru ? ['Tanggal','Nama','Masuk','Keluar','Status'] : ['Tanggal','Jam','Nama','Kelas','Sesi','Status'];
+    const isi = a => guru ? [a.tanggal, a.nama, a.masuk, a.keluar, a.status] : [a.tanggal, a.jam, a.nama, a.kelas, a.sesi, a.status];
+    const tabel = (h, rows) => `<div class="table-wrap"><table><thead><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${h.length}">Tidak ada data.</td></tr>`}</tbody></table></div>`;
+    el('kH').innerHTML = `<div class="card"><h3>Total per ${guru ? 'guru' : 'santri'}</h3>${tabel(['Nama','Hadir','Izin','Sakit','Alpa'], Object.entries(jumlah).map(([n, x]) => [n.split('|')[0], x.HADIR, x.IZIN, x.SAKIT, x.ALPA]))}</div><div class="card"><h3>Rincian ${esc(el('kD').value)} sampai ${esc(el('kS').value)}</h3>${tabel(kepala, tampil.map(isi))}</div>`;
+  };
+  const muat = async () => { el('kH').textContent = 'Memuat...'; data = await api('ambilRekapHadir', [TOKEN, el('kD').value, el('kS').value]); gambar(); };
+  const periode = () => {
+    const d = new Date(), iso = x => x.toLocaleDateString('sv-SE'), p = el('kP').value;
+    let a = new Date(d);
+    if (p === 'm') a.setDate(d.getDate() - (d.getDay() + 6) % 7);
+    if (p === 'b') a.setDate(1);
+    if (p === 's') a = new Date(d.getFullYear(), d.getMonth() >= 6 ? 6 : 0, 1);
+    el('kD').value = iso(a); el('kS').value = iso(d); muat();
+  };
+  el('kP').onchange = periode; el('kD').onchange = el('kS').onchange = muat;
+  el('kJ').onchange = el('kK').oninput = el('kN').oninput = gambar;
+  el('kX').onclick = () => { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(tampil), 'Rekap'); XLSX.writeFile(wb, `Rekap_${el('kJ').value}_${el('kD').value}.xlsx`); };
+  periode();
+}
+/* tombol mata pada kolom password */
+function pasangMata() {
+  document.querySelectorAll('input[type=password]:not([data-mata])').forEach(i => {
+    i.dataset.mata = '1';
+    const w = document.createElement('div'), b = document.createElement('button');
+    w.className = 'sandi'; b.type = 'button'; b.setAttribute('aria-label', 'Tampilkan sandi');
+    b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    b.onclick = () => { const lihat = i.type === 'password'; i.type = lihat ? 'text' : 'password'; b.classList.toggle('aktif', lihat); b.setAttribute('aria-label', lihat ? 'Sembunyikan sandi' : 'Tampilkan sandi'); };
+    i.replaceWith(w); w.append(i, b);
+  });
+}
+new MutationObserver(pasangMata).observe(document.body, { childList:true, subtree:true });
+pasangMata();
+const tabelData = (kepala, rows) => `<div class="table-wrap"><table><thead><tr>${kepala.map(k => `<th>${k}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${kepala.length}">Tidak ada data.</td></tr>`}</tbody></table></div>`;
+const unduh = (data, nama) => { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data), 'Data'); XLSX.writeFile(wb, nama + '.xlsx'); };
+const iso = d => d.toLocaleDateString('sv-SE');
+/* ---------- KALENDER ---------- */
+const JENIS_AGENDA = ['Kegiatan pondok','Sekolah','Ujian / akademik','Agenda penting'];
+async function renderKalender() {
+  const [agenda, jadwal] = await Promise.all([api('ambilAgenda', [TOKEN]), api('ambilJadwal', [TOKEN])]);
+  const adm = USER.role === 'ADMIN';
+  let mode = 'bulan', pilih = new Date();
+  el('pageContent').innerHTML = `<div class="card"><div class="alat"><button class="btn secondary" id="cP">Sebelumnya</button><button class="btn secondary" id="cN">Berikutnya</button><select id="cM" aria-label="Tampilan"><option value="bulan">Bulanan</option><option value="minggu">Mingguan</option><option value="hari">Harian</option></select></div><h3 id="cJ"></h3><div id="cG"></div></div>
+  ${adm ? `<div class="card no-print"><h3>Tambah / ubah agenda</h3><form id="fA" class="grid-2"><input type="hidden" id="agId">
+    <div class="field"><label>Nama kegiatan</label><input id="agN" required></div><div class="field"><label>Jenis</label><select id="agJ">${pilihan(JENIS_AGENDA)}</select></div>
+    <div class="field"><label>Tanggal</label><input type="date" id="agT" required></div><div class="field"><label>Waktu</label><input id="agW" placeholder="08.00-10.00"></div>
+    <div class="field"><label>Lokasi</label><input id="agL"></div><div class="field"><label>Keterangan</label><input id="agK"></div>
+    <div><button class="btn primary">Simpan agenda</button> <button class="btn secondary" type="reset" onclick="el('agId').value=''">Batal</button></div></form></div>` : ''}<div id="cD"></div>`;
+  const pada = t => agenda.filter(a => a.TANGGAL === t);
+  const gambar = () => {
+    const y = pilih.getFullYear(), m = pilih.getMonth();
+    el('cJ').textContent = pilih.toLocaleDateString('id-ID', mode === 'hari' ? { weekday:'long', day:'numeric', month:'long', year:'numeric' } : { month:'long', year:'numeric' });
+    const mulai = mode === 'bulan' ? new Date(y, m, 1) : new Date(pilih);
+    if (mode !== 'hari') mulai.setDate(mulai.getDate() - (mulai.getDay() + 6) % 7);
+    const n = mode === 'bulan' ? 42 : mode === 'minggu' ? 7 : 1;
+    const hari = Array.from({ length:n }, (_, i) => { const d = new Date(mulai); d.setDate(d.getDate() + i); return d; });
+    el('cG').innerHTML = mode === 'hari' ? '' : `<div class="kal">${HARI.map(x => `<small>${x.slice(0, 3)}</small>`).join('')}${hari.map(d => `<button data-t="${iso(d)}" class="${d.getMonth() !== m && mode === 'bulan' ? 'luar' : ''} ${iso(d) === iso(pilih) ? 'dipilih' : ''}">${d.getDate()}<i>${pada(iso(d)).length || ''}</i></button>`).join('')}</div>`;
+    const tampil = mode === 'minggu' ? hari : [pilih];
+    el('cD').innerHTML = tampil.map(d => {
+      const nama = d.toLocaleDateString('id-ID', { weekday:'long' });
+      const sek = mode === 'bulan' ? [] : jadwal.filter(j => j.HARI === nama);
+      return `<div class="card"><h3>${nama}, ${d.toLocaleDateString('id-ID', { day:'numeric', month:'long' })}</h3>${pada(iso(d)).map(a => `<div class="abs-row"><span>${esc(a.NAMA)}<br><small>${esc(a.JENIS)}, ${esc(a.WAKTU)} ${esc(a.LOKASI)}<br>${esc(a.KETERANGAN)}</small></span>${adm ? `<span><button class="btn secondary" data-e="${esc(a.ID)}">Ubah</button> <button class="btn secondary" data-x="${esc(a.ID)}">Hapus</button></span>` : ''}</div>`).join('') || '<small>Tidak ada agenda.</small>'}${sek.map(j => `<div class="abs-row"><span>${esc(j.KEGIATAN)}<br><small>Jadwal ${esc(LABEL_J[j.JENIS])}, ${esc(j.KELAS || 'semua kelas')}</small></span><span>${esc(j.JAM)}</span></div>`).join('')}</div>`;
+    }).join('');
+    document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { pilih = new Date(b.dataset.t + 'T00:00'); if (el('agT')) el('agT').value = b.dataset.t; gambar(); });
+    document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const a = agenda.find(x => String(x.ID) === b.dataset.e); Object.entries({ agId:'ID', agN:'NAMA', agJ:'JENIS', agT:'TANGGAL', agW:'WAKTU', agL:'LOKASI', agK:'KETERANGAN' }).forEach(([id, k]) => el(id).value = a[k]); el('fA').scrollIntoView(); });
+    document.querySelectorAll('[data-x]').forEach(b => b.onclick = async () => { if (!confirm('Hapus agenda ini?')) return; toast(await api('hapusAgenda', [TOKEN, b.dataset.x])); renderKalender(); });
+  };
+  const geser = a => { if (mode === 'bulan') pilih = new Date(pilih.getFullYear(), pilih.getMonth() + a, 1); else pilih.setDate(pilih.getDate() + a * (mode === 'minggu' ? 7 : 1)); gambar(); };
+  el('cP').onclick = () => geser(-1); el('cN').onclick = () => geser(1);
+  el('cM').onchange = () => { mode = el('cM').value; gambar(); };
+  if (adm) el('fA').onsubmit = async e => { e.preventDefault(); toast(await api('simpanAgenda', [TOKEN, { ID:el('agId').value, NAMA:el('agN').value, JENIS:el('agJ').value, TANGGAL:el('agT').value, WAKTU:el('agW').value, LOKASI:el('agL').value, KETERANGAN:el('agK').value }])); renderKalender(); };
+  gambar();
+}
+/* ---------- REKAP HAFALAN ---------- */
+async function renderHafalan() {
+  const d = await api('ambilRekapHafalan', [TOKEN]);
+  const kelas = [...new Set(d.santri.map(s => s.KELAS))].sort(), sem = semKini(), awal = sem.startsWith('Ganjil') ? '07-01' : '01-01';
+  el('pageContent').innerHTML = `<div class="card no-print"><h3>Rekap hafalan</h3><div class="alat">
+    <select id="hV" aria-label="Tampilan"><option value="k">Rekap kelas</option><option value="i">Rekap individu</option></select>
+    <select id="hK" aria-label="Kelas"><option value="">Semua kelas</option>${pilihan(kelas.map(esc))}</select>
+    <input id="hN" placeholder="Nama santri"><input type="date" id="hD" aria-label="Dari" value="${new Date().getFullYear()}-${awal}"><input type="date" id="hS" aria-label="Sampai" value="${today()}">
+    <button class="btn secondary" id="hX">Unduh Excel</button><button class="btn secondary" onclick="window.print()">Cetak / PDF</button></div>
+    ${USER.role === 'ADMIN' ? `<div class="alat"><select id="tK" aria-label="Kelas target">${pilihan(kelas.map(esc))}</select><input id="tJ" type="number" min="1" placeholder="Target bait/ayat semester ini"><button class="btn primary" id="tB">Simpan target</button></div>` : ''}</div><div class="card" id="hH"></div>`;
+  let rows = [];
+  const gambar = () => {
+    const k = el('hK').value, q = el('hN').value.trim().toLowerCase(), dari = el('hD').value, sampai = el('hS').value;
+    const santri = d.santri.filter(s => (!k || s.KELAS === k) && s.NAMA.toLowerCase().includes(q)).sort((a, b) => a.KELAS.localeCompare(b.KELAS) || a.NAMA.localeCompare(b.NAMA));
+    const punya = s => d.setoran.filter(x => String(x.NIS) === s.NIS && x.TANGGAL >= dari && x.TANGGAL <= sampai).sort((a, b) => (a.TANGGAL + a.JAM).localeCompare(b.TANGGAL + b.JAM));
+    if (el('hV').value === 'k') rows = santri.map(s => {
+      const x = punya(s), total = x.reduce((t, a) => t + Number(a.JUMLAH || 0), 0), akhir = x[x.length - 1];
+      const t = d.target.find(t => String(t.KELAS) === s.KELAS && t.SEMESTER === sem), target = t ? Number(t.TARGET) : 0;
+      return { Kelas:s.KELAS, Nama:s.NAMA, Target:target || '-', Dicapai:total, Capaian:target ? Math.round(total / target * 100) + '%' : '-', Setoran:x.length, 'Materi terakhir':akhir ? akhir.KITAB_SURAT : '-', Keterangan:!target ? '-' : total >= target ? 'Tercapai' : 'Belum tercapai' };
+    });
+    else rows = santri.flatMap(s => punya(s).map(a => ({ Nama:s.NAMA, Kelas:s.KELAS, Tanggal:a.TANGGAL, Waktu:a.JAM, Materi:a.KITAB_SURAT, Batas:a.BATAS_HAFALAN, Jumlah:a.JUMLAH, Penerima:a.PETUGAS, Keterangan:a.STATUS })));
+    const kepala = rows.length ? Object.keys(rows[0]) : ['Hasil'];
+    el('hH').innerHTML = `<h3>${el('hV').value === 'k' ? 'Perbandingan capaian' : 'Riwayat setoran'}, ${esc(dari)} sampai ${esc(sampai)}</h3>${tabelData(kepala, rows.map(r => kepala.map(x => r[x])))}`;
+  };
+  ['hV','hK','hN','hD','hS'].forEach(id => el(id).oninput = gambar);
+  el('hX').onclick = () => unduh(rows, 'Rekap_Hafalan_' + today());
+  if (el('tB')) el('tB').onclick = async () => { if (!(el('tJ').value > 0)) return toast('Isi jumlah target.', true); toast(await api('simpanTarget', [TOKEN, { KELAS:el('tK').value, SEMESTER:sem, TARGET:el('tJ').value }])); renderHafalan(); };
+  gambar();
+}
+/* ---------- LOG AKTIVITAS ---------- */
+async function renderLog() {
+  const log = await api('ambilLog', [TOKEN]);
+  const unik = i => [...new Set(log.map(r => r[i]))].filter(Boolean).sort();
+  el('pageContent').innerHTML = `<div class="card"><h3>Log aktivitas (1.000 terbaru)</h3><div class="alat">
+    <select id="lU" aria-label="Pengguna"><option value="">Semua pengguna</option>${pilihan(unik(1).map(esc))}</select>
+    <select id="lA" aria-label="Aktivitas"><option value="">Semua aktivitas</option>${pilihan(unik(3).map(esc))}</select>
+    <input type="date" id="lT" aria-label="Tanggal"><input id="lQ" placeholder="Cari"></div><div id="lH"></div></div>`;
+  const gambar = () => {
+    const u = el('lU').value, a = el('lA').value, t = el('lT').value, q = el('lQ').value.toLowerCase();
+    const x = log.filter(r => (!u || r[1] === u) && (!a || r[3] === a) && (!t || r[0].startsWith(t)) && r.join(' ').toLowerCase().includes(q));
+    el('lH').innerHTML = x.slice(0, 200).map(r => `<details class="log"><summary><b>${esc(r[1])}</b> (${esc(r[2])}) ${esc(r[3])} ${esc(r[5])}<br><small>${esc(r[0])}, ${esc(r[4])}</small></summary>${r[6] ? `<p>Sebelum</p><pre>${esc(r[6])}</pre>` : ''}${r[7] ? `<p>Sesudah</p><pre>${esc(r[7])}</pre>` : ''}</details>`).join('') || 'Tidak ada data.';
+  };
+  ['lU','lA','lT','lQ'].forEach(id => el(id).oninput = gambar);
+  gambar();
 }
 cekSesi();
 </script>
