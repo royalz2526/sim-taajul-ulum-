@@ -102,6 +102,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 @media print{.rapor>.air{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .kal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.kal button{background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 0;min-height:48px}.kal button.luar{opacity:.4}.kal button.dipilih{background:var(--soft);border-color:var(--brand);font-weight:800}.kal i{display:block;font-style:normal;font-size:10px;color:var(--brand);min-height:13px}
 .log{border-bottom:1px solid var(--line);padding:9px 0;font-size:13px}.log pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;border-radius:8px;font-size:11px}
+#popAgenda{width:min(420px,92vw);max-height:80vh;overflow:auto;border:0;border-radius:18px;padding:20px;color:var(--text)}#popAgenda::backdrop{background:#0007}#popAgenda h3{margin:0 0 8px}
 </style>
 </head>
 <body>
@@ -254,6 +255,7 @@ function initApp() {
   el('userPill').textContent = 'Keluar';
   document.querySelector('.bottom-nav').innerHTML = `<div class="side-profil"><img src="logo.png" alt="" onerror="this.style.display='none'"><strong>${esc(USER.nama)}</strong><small>${esc(USER.role)}</small><button onclick="keluar()">Keluar</button></div>` + Object.keys(NAMA).filter(boleh).map(k => `<button class="bnav ${['beranda','jadwal','absensi','santri','pengguna'].includes(k)?'':'hp-hide'}" data-b="${k}" onclick="buka('${k}',this)">${svg(k)}<span>${NAMA[k]}</span></button>`).join('');
   buka('beranda');
+  pengingatAgenda().catch(() => toast('Pengingat agenda gagal dimuat.', true));
 }
 
 function buka(page, bnav) {
@@ -866,6 +868,28 @@ async function renderLog() {
   };
   ['lU','lA','lT','lQ'].forEach(id => el(id).oninput = gambar);
   gambar();
+}
+/* popup agenda: mulai 7 hari sebelumnya, sekali sehari per perangkat */
+async function pengingatAgenda() {
+  if (!boleh('kalender') || document.getElementById('popAgenda')) return;
+  const hariIni = today(), kunci = 'tu_ingat_' + USER.username;
+  const nol = new Date(hariIni + 'T00:00');
+  const dekat = (await api('ambilAgenda', [TOKEN]))
+    .map(a => ({ a, sisa: Math.round((new Date(a.TANGGAL + 'T00:00') - nol) / 864e5) }))
+    .filter(x => x.sisa >= 0 && x.sisa <= 7).sort((x, y) => x.sisa - y.sisa);
+  // agenda baru atau yang diubah tetap dimunculkan walau popup hari ini sudah ditutup
+  const tanda = hariIni + '|' + dekat.map(x => x.a.ID + x.a.TANGGAL + x.a.WAKTU).join(',');
+  try { if (localStorage.getItem(kunci) === tanda) return; } catch {}
+  if (!dekat.length) return;
+  const d = document.createElement('dialog');
+  d.id = 'popAgenda';
+  d.innerHTML = `<h3>Pengingat agenda</h3>${dekat.map(({ a, sisa }) => `<div class="abs-row"><span>${esc(a.NAMA)}<br><small>${new Date(a.TANGGAL + 'T00:00').toLocaleDateString('id-ID', { weekday:'long', day:'numeric', month:'long' })} ${esc(a.WAKTU)} ${esc(a.LOKASI)}</small></span><span class="badge">${sisa === 0 ? 'Hari ini' : sisa === 1 ? 'Besok' : sisa + ' hari lagi'}</span></div>`).join('')}
+    <div class="alat" style="margin:14px 0 0"><button class="btn secondary" data-k>Buka kalender</button><button class="btn primary" data-t>Mengerti</button></div>`;
+  document.body.appendChild(d);
+  d.addEventListener('close', () => { try { localStorage.setItem(kunci, tanda); } catch {} d.remove(); });
+  d.querySelector('[data-t]').onclick = () => d.close();
+  d.querySelector('[data-k]').onclick = () => { d.close(); buka('kalender'); };
+  d.showModal();
 }
 cekSesi();
 </script>
