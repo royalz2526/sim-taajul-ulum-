@@ -103,6 +103,9 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .kal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.kal button{background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 0;min-height:48px}.kal button.luar{opacity:.4}.kal button.dipilih{background:var(--soft);border-color:var(--brand);font-weight:800}.kal i{display:block;font-style:normal;font-size:10px;color:var(--brand);min-height:13px}
 .log{border-bottom:1px solid var(--line);padding:9px 0;font-size:13px}.log pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;border-radius:8px;font-size:11px}
 #popAgenda{width:min(420px,92vw);max-height:80vh;overflow:auto;border:0;border-radius:18px;padding:20px;color:var(--text)}#popAgenda::backdrop{background:#0007}#popAgenda h3{margin:0 0 8px}
+.grup{display:none}.menu-hp h4{margin:0 0 8px;font-size:12px;color:var(--muted)}
+@media(min-width:900px){.menu-hp{display:none}.grup{display:block;flex-shrink:0;align-self:flex-start;margin:10px 0 2px 16px;font-size:11px;font-weight:700;color:#bfe3d0}
+.bnav{padding:8px 16px;font-size:13px}.side-profil{padding-bottom:6px}.side-profil img{width:56px;height:56px;padding:5px}}
 </style>
 </head>
 <body>
@@ -203,7 +206,9 @@ const ICON = {
   pengguna:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'
 };
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
-const NAMA = { beranda:'Beranda', jadwal:'Jadwal', absensi:'Absensi', rekap:'Rekap', kalender:'Kalender', hafalan:'Hafalan', log:'Log Aktivitas', santri:'Santri', guru:'Guru', nilai:'Nilai', qr:'Scan QR', pelanggaran:'Pelanggaran', prestasi:'Prestasi', bayaran:'Bayaran', pengguna:'Akun' };
+const NAMA = { beranda:'Beranda', santri:'Santri', guru:'Guru', absensi:'Absensi', qr:'Scan QR', rekap:'Rekap', jadwal:'Jadwal', kalender:'Kalender', nilai:'Nilai', hafalan:'Hafalan', pelanggaran:'Pelanggaran', prestasi:'Prestasi', bayaran:'Bayaran', log:'Log Aktivitas', pengguna:'Akun' };
+const GRUP = [['Data', ['santri','guru']], ['Kehadiran', ['absensi','qr','rekap']], ['Akademik', ['jadwal','kalender','nilai','hafalan']], ['Kesantrian', ['pelanggaran','prestasi']], ['Administrasi', ['bayaran','log','pengguna']]];
+const judulGrup = k => { const g = GRUP.find(([, a]) => a.filter(boleh)[0] === k); return g ? `<small class="grup">${g[0]}</small>` : ''; };
 const SESI = ['SEKOLAH','WAJIB BELAJAR','SOROGAN'], HARI = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
 const JENIS = ['PELAJARAN','WAJIB BELAJAR','SOROGAN'];
 const LABEL_J = { PELAJARAN:'Sekolah', 'WAJIB BELAJAR':'Wajib belajar', SOROGAN:'Sorogan' };
@@ -253,7 +258,7 @@ function initApp() {
   el('loginPage').classList.add('hidden'); el('app').classList.remove('hidden');
   el('heroRole').textContent = USER.nama + ' • ' + USER.role;
   el('userPill').textContent = 'Keluar';
-  document.querySelector('.bottom-nav').innerHTML = `<div class="side-profil"><img src="logo.png" alt="" onerror="this.style.display='none'"><strong>${esc(USER.nama)}</strong><small>${esc(USER.role)}</small><button onclick="keluar()">Keluar</button></div>` + Object.keys(NAMA).filter(boleh).map(k => `<button class="bnav ${['beranda','jadwal','absensi','santri','pengguna'].includes(k)?'':'hp-hide'}" data-b="${k}" onclick="buka('${k}',this)">${svg(k)}<span>${NAMA[k]}</span></button>`).join('');
+  document.querySelector('.bottom-nav').innerHTML = `<div class="side-profil"><img src="logo.png" alt="" onerror="this.style.display='none'"><strong>${esc(USER.nama)}</strong><small>${esc(USER.role)}</small><button onclick="keluar()">Keluar</button></div>` + Object.keys(NAMA).filter(boleh).map(k => `${judulGrup(k)}<button class="bnav ${['beranda','jadwal','absensi','santri','pengguna'].includes(k)?'':'hp-hide'}" data-b="${k}" onclick="buka('${k}',this)">${svg(k)}<span>${NAMA[k]}</span></button>`).join('');
   buka('beranda');
   pengingatAgenda().catch(() => toast('Pengingat agenda gagal dimuat.', true));
 }
@@ -289,7 +294,7 @@ async function renderBeranda() {
   const pastel = { kalender:['#e2effa','#20608f'], hafalan:['#e6f2e0','#3f7020'], log:['#eceae6','#5a5348'], rekap:['#eef0dc','#6b6416'], guru:['#e6e9fb','#3d4ba8'], jadwal:['#e8f0d8','#55701a'], santri:['#e3f0ff','#1d5fa8'], nilai:['#efe8ff','#5b3fb0'], absensi:['#ddf3e7','#0e7a53'], qr:['#e0f4f6','#0d6e7a'], pelanggaran:['#fde6e4','#b0362b'], prestasi:['#fdf0d5','#96660a'], bayaran:['#fce5ef','#a62f68'], pengguna:['#e9edf0','#43565f'] };
   el('pageContent').innerHTML = `
     <div id="dashAtas"></div>
-    <div class="menu-grid">${menu.map(k => `<button class="menu-item" onclick="buka('${k}')"><div class="ic" style="background:${pastel[k][0]};color:${pastel[k][1]}">${svg(k)}</div><span>${NAMA[k]}</span></button>`).join('')}</div>
+    <div class="menu-hp">${GRUP.map(([judul, isi]) => { const a = isi.filter(k => menu.includes(k)); return a.length ? `<h4>${judul}</h4><div class="menu-grid">${a.map(k => `<button class="menu-item" onclick="buka('${k}')"><div class="ic" style="background:${pastel[k][0]};color:${pastel[k][1]}">${svg(k)}</div><span>${NAMA[k]}</span></button>`).join('')}</div>` : ''; }).join('')}</div>
     <div class="search-bar"><input aria-label="Cari santri" placeholder="Cari santri (NIS / nama), lalu Enter" onkeydown="if(event.key==='Enter'){window._q=this.value;buka('santri');}"></div>
     <div id="dashGrafik"></div><h3>Jadwal hari ini</h3><div id="dashJadwal">Memuat...</div>`;
   jadwalHariIni();
