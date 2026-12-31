@@ -117,6 +117,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 @keyframes naik{from{transform:translateY(100%)}to{transform:none}}
 @media(prefers-reduced-motion:reduce){#laci{animation:none}}
 @media(max-width:899px){.kartu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.k{padding:11px}.k small{display:block;font-size:11px;min-height:30px}.k strong{font-size:24px}.k span{display:block;font-size:10px}}
+button:disabled{cursor:not-allowed;opacity:.45}
 </style>
 </head>
 <body>
@@ -641,13 +642,23 @@ async function renderAkun() {
   el('fPw').onsubmit = async e => { e.preventDefault(); toast(await api('gantiPassword', [TOKEN, el('pwL').value, el('pwB').value])); e.target.reset(); };
 }
 async function renderGuru() {
-  const list = (await api('ambilMaster', [TOKEN])).guru, adm = USER.role === 'ADMIN';
+  const [master, hadir] = await Promise.all([api('ambilMaster', [TOKEN]), api('ambilRekapHadir', [TOKEN, today(), today()])]);
+  const list = master.guru, adm = USER.role === 'ADMIN';
+  const absen = x => hadir.guru.find(a => String(a.nama) === String(x.NAMA)) || {};
+  const ket = a => a.status ? `<span class="badge ${a.status === 'HADIR' ? '' : 'off'}">${esc(a.status)}</span> Masuk ${esc(a.masuk || '-')}, pulang ${esc(a.keluar || '-')}` : 'Belum diabsen hari ini';
   el('pageContent').innerHTML = (adm ? `<div class="card"><h3>Tambah / ubah guru</h3><form id="fG" class="grid-2"><input type="hidden" id="gId">
     <div class="field"><label>Nama</label><input id="gNm" required></div><div class="field"><label>No. HP</label><input id="gHp"></div>
     <div class="field"><label>Mapel / kitab</label><input id="gMp"></div><div class="field"><label>Kelas tugas</label><input id="gKl"></div>
     <div><button class="btn primary">Simpan guru</button></div></form></div>` : '') +
-    `<div class="card"><h3>Absensi guru hari ini</h3>${list.map((x, i) => `<div class="abs-row"><span>${esc(x.NAMA)}<br><small>${esc(x.MAPEL)}</small></span><span><button class="btn primary" data-g="${i}" data-m="MASUK">Masuk</button> <button class="btn secondary" data-g="${i}" data-m="KELUAR">Pulang</button> ${['IZIN','SAKIT','ALPA'].map(v => `<button class="btn secondary" data-g="${i}" data-s="${v}">${v}</button>`).join(' ')}${adm ? ` <button class="btn secondary" data-e="${i}">Ubah</button>` : ''}</span></div>`).join('') || '<small>Belum ada data guru.</small>'}</div>`;
-  document.querySelectorAll('[data-g]').forEach(b => b.onclick = async () => { const x = list[b.dataset.g]; toast(await api('simpanAbsensiGuru', [TOKEN, { ID_GURU:x.ID, NAMA_GURU:x.NAMA, MODE:b.dataset.m, STATUS:b.dataset.s || 'HADIR' }])); });
+    `<div class="card"><h3>Absensi guru hari ini</h3>${list.map((x, i) => `<div class="abs-row"><span>${esc(x.NAMA)}<br><small>${esc(x.MAPEL)}</small><br><small>${ket(absen(x))}</small></span><span><button class="btn primary" data-g="${i}" data-m="MASUK" ${absen(x).masuk ? 'disabled' : ''}>Masuk</button> <button class="btn secondary" data-g="${i}" data-m="KELUAR" ${!absen(x).masuk || absen(x).keluar ? 'disabled' : ''}>Pulang</button> ${['IZIN','SAKIT','ALPA'].map(v => `<button class="btn secondary" data-g="${i}" data-s="${v}">${v}</button>`).join(' ')}${adm ? ` <button class="btn secondary" data-e="${i}">Ubah</button>` : ''}</span></div>`).join('') || '<small>Belum ada data guru.</small>'}</div>`;
+  document.querySelectorAll('[data-g]').forEach(b => b.onclick = async () => {
+    const x = list[b.dataset.g], v = b.dataset.s;
+    const tanya = v ? `Catat ${v} untuk ${x.NAMA}?` : `Catat jam ${b.dataset.m === 'KELUAR' ? 'pulang' : 'masuk'} untuk ${x.NAMA}?`;
+    if (!confirm(tanya)) return;
+    b.textContent = 'Menyimpan...';
+    try { toast(await api('simpanAbsensiGuru', [TOKEN, { ID_GURU:x.ID, NAMA_GURU:x.NAMA, MODE:b.dataset.m, STATUS:v || 'HADIR' }])); }
+    finally { if (b.isConnected) await renderGuru(); }
+  });
   document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const x = list[b.dataset.e]; el('gId').value = x.ID; el('gNm').value = x.NAMA; el('gHp').value = x.NO_HP; el('gMp').value = x.MAPEL; el('gKl').value = x.KELAS_TUGAS; scrollTo(0, 0); });
   if (adm) el('fG').onsubmit = async e => { e.preventDefault(); toast(await api('simpanGuru', [TOKEN, { ID:el('gId').value, NAMA:el('gNm').value, NO_HP:el('gHp').value, MAPEL:el('gMp').value, KELAS_TUGAS:el('gKl').value }])); renderGuru(); };
 }
