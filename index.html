@@ -119,6 +119,9 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 @media(max-width:899px){.kartu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.k{padding:11px}.k small{display:block;font-size:11px;min-height:30px}.k strong{font-size:24px}.k span{display:block;font-size:10px}}
 button:disabled{cursor:not-allowed;opacity:.45}
 .daftar{position:fixed;inset:0;z-index:60;overflow:auto}
+#dSandi{width:min(400px,92vw);border:0;border-radius:18px;padding:22px;color:var(--text)}#dSandi::backdrop{background:#000a}
+#dYa{width:min(360px,90vw);border:0;border-radius:16px;padding:20px;color:var(--text);font-weight:600}#dYa::backdrop{background:#0008}#dYa .alat{justify-content:flex-end;margin:0}
+@media print{.tabs{display:none!important}}
 </style>
 </head>
 <body>
@@ -173,7 +176,8 @@ button:disabled{cursor:not-allowed;opacity:.45}
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbx2_3_TNe3WfP9fdr72YxTo8SXcxjzAGN5jSac9dlL-k3oY0vo7MdhqB5s90Ng0NHTz/exec';
 
-function api(action, args = []) {
+async function api(action, args = []) {
+  if (!(await konfirmasi(action, args))) throw new Error('__batal');
   const btns = action.startsWith('simpan') ? [...document.querySelectorAll('#pageContent button')] : [];
   btns.forEach(b => b.disabled = true);
   return fetch(API_URL, {
@@ -183,6 +187,7 @@ function api(action, args = []) {
   }).then(r => r.json()).then(j => {
     if (!j.ok) {
       if (/Sesi berakhir/.test(j.error) && USER) { localStorage.removeItem('tu_token'); location.reload(); }
+      if (j.error && j.error.includes('GANTI_SANDI')) { wajibGantiSandi(); throw new Error('Buat kata sandi baru dulu.'); }
       throw new Error(j.error || 'Terjadi kesalahan server.');
     }
     return j.data;
@@ -190,6 +195,7 @@ function api(action, args = []) {
 }
 let toastT;
 function toast(msg, err) {
+  if (msg === '__batal') return;
   const t = document.getElementById('toast'); t.textContent = msg; t.className = err ? 'err' : '';
   clearTimeout(toastT); toastT = setTimeout(() => t.className = 'hidden', 3500);
 }
@@ -361,7 +367,7 @@ async function renderJadwal(jenis = 'PELAJARAN') {
     ${rows.map(j => `<tr><td>${esc(j.HARI)}</td><td>${esc(j.JAM)}</td><td>${esc(j.KEGIATAN)}</td><td>${esc(j.KELAS || 'Semua')}</td><td>${esc(j.PENGAJAR)}</td><td>${adm ? `<button class="btn secondary no-print" data-id="${esc(j.ID)}">Hapus</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6">Belum ada jadwal.</td></tr>'}
   </tbody></table></div></div>`;
   if (adm) el('fJ').onsubmit = async e => { e.preventDefault(); toast(await api('simpanJadwal', [TOKEN, { JENIS:jenis, HARI:el('jH').value, JAM:el('jJ').value, KELAS:el('jK').value.trim(), KEGIATAN:el('jN').value, PENGAJAR:el('jP').value }])); renderJadwal(jenis); };
-  document.querySelectorAll('[data-id]').forEach(b => b.onclick = async () => { if (!confirm('Hapus jadwal ini?')) return; toast(await api('hapusJadwal', [TOKEN, b.dataset.id])); renderJadwal(jenis); });
+  document.querySelectorAll('[data-id]').forEach(b => b.onclick = async () => { toast(await api('hapusJadwal', [TOKEN, b.dataset.id])); renderJadwal(jenis); });
 }
 
 /* ---------- 2. PENGGUNA (ADMIN, GURU, ABSENTOR, WALI) ---------- */
@@ -466,7 +472,9 @@ async function renderNilai(tab) {
 }
 
 /* ---------- 4. SANTRI & PROFIL ---------- */
+let SUB_SANTRI = 'data';
 async function renderSantri() {
+  if (USER.role === 'ADMIN' && SUB_SANTRI === 'induk') return bukuInduk();
   SANTRI = await api('ambilDataSantri', [TOKEN]);
   const q = (window._q || '').toLowerCase(); window._q = '';
   let rows = q ? SANTRI.filter(s => String(s.NIS).toLowerCase().includes(q) || String(s.NAMA).toLowerCase().includes(q)) : SANTRI;
@@ -494,6 +502,7 @@ async function renderSantri() {
     toast(await api('simpanSantri', [TOKEN, { NIS:el('sNis').value, NAMA:el('sNm').value, JK:el('sJk').value, KELAS:el('sKls').value, NAMA_WALI:el('sWl').value, HP_WALI:el('sHp').value, PHOTO_URL:el('sFt').value, TTL:el('sTtl').value, ALAMAT:el('sAl').value, TAHUN_MASUK:el('sTh').value, STATUS:el('sSt').value }]));
     renderSantri();
   };
+  if (USER.role === 'ADMIN') { el('pageContent').insertAdjacentHTML('afterbegin', tabSantri()); pasangTabSantri(); }
 }
 function ubahSantri(nis) {
   const s = SANTRI.find(x => String(x.NIS) === nis);
@@ -512,7 +521,7 @@ async function bukaProfil(nis) {
     <div class="stats"><div class="stat"><small>Akhlak</small><strong>${n.akhlakAkhir}</strong></div><div class="stat"><small>Absensi</small><strong>${n.nilaiAbsensi}</strong></div><div class="stat"><small>Akademik</small><strong>${n.nilaiAkademik}</strong></div><div class="stat"><small>Muhafadzoh</small><strong>${n.nilaiMuhafadzoh}</strong></div></div>
   </div><button class="btn primary full no-print" id="btnRapor" style="margin-bottom:12px">Lihat rapor</button>${riwayat(p)}`;
   el('btnRapor').onclick = () => cetakRapor([nis]);
-  document.querySelectorAll('[data-hapus]').forEach(b => b.onclick = async () => { if (!confirm('Hapus catatan ini?')) return; toast(await api('hapusCatatan', [TOKEN, b.dataset.jenis, b.dataset.hapus])); bukaProfil(nis); });
+  document.querySelectorAll('[data-hapus]').forEach(b => b.onclick = async () => { toast(await api('hapusCatatan', [TOKEN, b.dataset.jenis, b.dataset.hapus])); bukaProfil(nis); });
   document.querySelectorAll('[data-selesai]').forEach(b => b.onclick = async () => { toast(await api('simpanSelesaiHukuman', [TOKEN, b.dataset.selesai])); bukaProfil(nis); });
 }
 
@@ -562,7 +571,6 @@ async function absenGuru() {
   }).join('') || (USER.role === 'GURU' ? 'Akun Anda belum terhubung ke data guru. Minta Admin menyamakan No. HP atau nama.' : 'Belum ada data guru.');
   kotak.querySelectorAll('[data-g]').forEach(b => b.onclick = async () => {
     const x = d.guru[b.dataset.g], v = b.dataset.s;
-    if (!confirm(`Catat ${v || (b.dataset.m === 'KELUAR' ? 'jam pulang' : 'jam masuk')} untuk ${x.NAMA}?`)) return;
     b.textContent = 'Menyimpan...';
     try { toast(await api('simpanAbsensiGuru', [TOKEN, { ID_GURU:x.ID, MODE:b.dataset.m, STATUS:v || 'HADIR', SESI:AB.sesi }])); }
     finally { if (b.isConnected) renderAbsensi(); }
@@ -606,15 +614,22 @@ function absenQr() {
 function stopQr() { if (qrStream) { qrStream.getTracks().forEach(t=>t.stop()); qrStream = null; } }
 
 /* ---------- 6. PELANGGARAN, PRESTASI, BAYARAN SEMESTER ---------- */
+let KELAS_PL = '';
+const pilihKelas = (id, daftar, kini) => `<div class="field"><label for="${id}">Kelas</label><select id="${id}"><option value="">Semua kelas</option>${[...new Set(daftar.map(s => String(s.KELAS)))].sort().map(k => `<option ${kini === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></div>`;
 async function renderPelanggaran() {
-  SANTRI = await api('ambilDataSantri', [TOKEN]);
-  el('pageContent').innerHTML = `<div class="card"><h3>Catat Pelanggaran &amp; Skorsing</h3><form id="fP">
-    <div class="field"><label>Santri</label><select id="pN">${SANTRI.map(s=>`<option value="${esc(s.NIS)}|${esc(s.KELAS)}">${esc(s.NAMA)}</option>`).join('')}</select></div>
+  const [santri, catatan] = await Promise.all([api('ambilDataSantri', [TOKEN]), api('ambilRekapPelanggaran', [TOKEN])]);
+  SANTRI = santri;
+  const list = santri.filter(s => s.STATUS === 'AKTIF' && (!KELAS_PL || String(s.KELAS) === KELAS_PL));
+  const rows = catatan.filter(x => !KELAS_PL || x.Kelas === KELAS_PL).sort((a, b) => b.Tanggal.localeCompare(a.Tanggal)).slice(0, 50);
+  el('pageContent').innerHTML = `<div class="card">${pilihKelas('plK', santri, KELAS_PL)}</div><div class="card"><h3>Catat pelanggaran dan skorsing</h3><form id="fP">
+    <div class="field"><label>Santri</label><select id="pN" required>${list.map(s => `<option value="${esc(s.NIS)}|${esc(s.KELAS)}">${esc(s.NAMA)} (${esc(s.KELAS)})</option>`).join('')}</select></div>
     <div class="field"><label>Jenis</label><input id="pJ" required></div>
-    <div class="field"><label>Poin Pengurangan</label><input type="number" id="pP" value="10" required></div>
+    <div class="field"><label>Poin pengurangan</label><input type="number" id="pP" value="10" required></div>
     <div class="field"><label>Status</label><select id="pS"><option>SEDANG MENJALANKAN</option><option>SELESAI</option></select></div>
-    <button class="btn primary full">Simpan Pelanggaran</button></form></div>`;
-  el('fP').onsubmit = async e => { e.preventDefault(); const [n,k]=el('pN').value.split('|'); toast(await api('simpanPelanggaran', [TOKEN, { NIS:n, KELAS:k, JENIS:el('pJ').value, POIN:el('pP').value, STATUS_HUKUMAN:el('pS').value }])); };
+    <button class="btn primary full">Simpan pelanggaran</button></form></div>
+    <div class="card"><h3>Catatan terbaru</h3>${tabelData(['Tanggal','Nama','Kelas','Pelanggaran','Poin','Hukuman'], rows.map(x => [x.Tanggal, x.Nama, x.Kelas, x.Pelanggaran, x.Poin, x.Hukuman]))}</div>`;
+  el('plK').onchange = () => { KELAS_PL = el('plK').value; renderPelanggaran(); };
+  el('fP').onsubmit = async e => { e.preventDefault(); const [n, k] = el('pN').value.split('|'); toast(await api('simpanPelanggaran', [TOKEN, { NIS:n, KELAS:k, JENIS:el('pJ').value, POIN:el('pP').value, STATUS_HUKUMAN:el('pS').value }])); renderPelanggaran(); };
 }
 async function renderPrestasi() {
   SANTRI = await api('ambilDataSantri', [TOKEN]);
@@ -661,7 +676,7 @@ function kartuQr() {
 }
 async function renderAkun() {
   await renderPengguna();
-  if (USER.role === 'ADMIN') kartuUndang();
+  if (USER.role === 'ADMIN') { kartuUndang(); kartuWali(); }
   document.querySelectorAll('[data-u]').forEach(b => b.onclick = async () => {
     const x = (await api('ambilPengguna', [TOKEN])).find(u => String(u.USERNAME) === b.dataset.u);
     Object.entries({ uUn:'USERNAME', uNm:'NAMA', uRl:'ROLE', uKls:'KELAS_TUGAS', uHp:'NO_HP', uSt:'STATUS', uId:'ID' }).forEach(([id, k]) => el(id).value = x[k]);
@@ -781,7 +796,6 @@ async function imporSantri(input) {
     return o;
   }).filter(o => o.NIS);
   if (!data.length) return toast('Tidak ada data. Pastikan judul kolom sama dengan templat.', true);
-  if (!confirm(`Impor ${data.length} santri? NIS yang sudah ada akan diperbarui.`)) return;
   toast(await api('simpanSantriMassal', [TOKEN, data]));
   renderSantri();
 }
@@ -873,7 +887,7 @@ async function renderKalender() {
     }).join('');
     document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { pilih = new Date(b.dataset.t + 'T00:00'); if (el('agT')) el('agT').value = b.dataset.t; gambar(); });
     document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const a = agenda.find(x => String(x.ID) === b.dataset.e); Object.entries({ agId:'ID', agN:'NAMA', agJ:'JENIS', agT:'TANGGAL', agW:'WAKTU', agL:'LOKASI', agK:'KETERANGAN' }).forEach(([id, k]) => el(id).value = a[k]); el('fA').scrollIntoView(); });
-    document.querySelectorAll('[data-x]').forEach(b => b.onclick = async () => { if (!confirm('Hapus agenda ini?')) return; toast(await api('hapusAgenda', [TOKEN, b.dataset.x])); renderKalender(); });
+    document.querySelectorAll('[data-x]').forEach(b => b.onclick = async () => { toast(await api('hapusAgenda', [TOKEN, b.dataset.x])); renderKalender(); });
   };
   const geser = a => { if (mode === 'bulan') pilih = new Date(pilih.getFullYear(), pilih.getMonth() + a, 1); else pilih.setDate(pilih.getDate() + a * (mode === 'minggu' ? 7 : 1)); gambar(); };
   el('cP').onclick = () => geser(-1); el('cN').onclick = () => geser(1);
@@ -927,16 +941,19 @@ async function rekapPelanggaran() {
   gambar();
 }
 /* ---------- MENU HAFALAN (input setoran) ---------- */
+let KELAS_HF = '';
 async function renderHafalan() {
   const d = await api('ambilRekapHafalan', [TOKEN]);
   const nama = {}; d.santri.forEach(s => nama[s.NIS] = s);
-  const baru = d.setoran.slice(-20).reverse();
-  el('pageContent').innerHTML = `<div class="card"><h3>Input hafalan</h3><form id="fHf" class="grid-2">
-    <div class="field"><label>Santri</label><select id="hfN">${d.santri.map(s => `<option value="${esc(s.NIS)}|${esc(s.KELAS)}">${esc(s.NAMA)} (${esc(s.KELAS)})</option>`).join('')}</select></div>
+  const santri = d.santri.filter(s => !KELAS_HF || s.KELAS === KELAS_HF);
+  const baru = d.setoran.filter(x => !KELAS_HF || (nama[x.NIS] || {}).KELAS === KELAS_HF).slice(-20).reverse();
+  el('pageContent').innerHTML = `<div class="card">${pilihKelas('hfKls', d.santri, KELAS_HF)}</div><div class="card"><h3>Input hafalan</h3><form id="fHf" class="grid-2">
+    <div class="field"><label>Santri</label><select id="hfN" required>${santri.map(s => `<option value="${esc(s.NIS)}|${esc(s.KELAS)}">${esc(s.NAMA)} (${esc(s.KELAS)})</option>`).join('')}</select></div>
     <div class="field"><label>Kitab / surat</label><input id="hfK" required></div><div class="field"><label>Batas hafalan</label><input id="hfB" placeholder="Bait / ayat"></div>
     <div class="field"><label>Jumlah bait / ayat</label><input id="hfJ" type="number" min="0" required></div><div class="field"><label>Status</label><select id="hfS"><option>LANCAR</option><option>MURAJAAH</option><option>BELUM</option></select></div>
     <div><button class="btn primary">Simpan hafalan</button></div></form></div>
     <div class="card"><h3>Setoran terbaru</h3>${tabelData(['Tanggal','Nama','Materi','Jumlah','Status','Penerima'], baru.map(x => [x.TANGGAL, (nama[x.NIS] || {}).NAMA, x.KITAB_SURAT, x.JUMLAH, x.STATUS, x.PETUGAS]))}<button class="btn secondary" onclick="buka('rekap'); renderRekap('hafalan')">Lihat rekap hafalan</button></div>`;
+  el('hfKls').onchange = () => { KELAS_HF = el('hfKls').value; renderHafalan(); };
   el('fHf').onsubmit = async e => { e.preventDefault(); const [n, k] = el('hfN').value.split('|'); toast(await api('simpanHafalan', [TOKEN, { NIS:n, KELAS:k, KITAB_SURAT:el('hfK').value, BATAS_HAFALAN:el('hfB').value, JUMLAH:el('hfJ').value, STATUS:el('hfS').value }])); renderHafalan(); };
 }
 /* ---------- LOG AKTIVITAS ---------- */
@@ -996,7 +1013,7 @@ function bukaLaci() {
 function kartuUndang() {
   el('pageContent').insertAdjacentHTML('afterbegin', `<div class="card"><h3>Undang lewat WhatsApp</h3><form id="fU" class="grid-2">
     <div class="field"><label for="uvH">No. HP</label><input id="uvH" type="tel" required></div>
-    <div class="field"><label for="uvR">Jenis akun</label><select id="uvR"><option value="GURU">Guru</option><option value="WALI">Wali santri</option><option value="ABSENTOR">Absentor</option></select></div>
+    <div class="field"><label for="uvR">Jenis akun</label><select id="uvR"><option value="GURU">Guru</option><option value="ABSENTOR">Absentor</option></select></div>
     <div class="field"><label for="uvK">Kelas tugas (khusus guru, boleh kosong)</label><input id="uvK"></div>
     <div><button class="btn primary">Buat tautan</button></div></form><div id="uvHasil"></div></div>`);
   el('fU').onsubmit = async e => {
@@ -1012,6 +1029,44 @@ function kartuUndang() {
     finally { tombol.disabled = false; }
   };
 }
+function kartuWali() {
+  el('pageContent').insertAdjacentHTML('afterbegin', `<div class="card"><h3>Akun wali santri</h3><p>Username: NIS santri. Sandi awal: 123456, wajib diganti saat pertama masuk.</p><button class="btn primary" id="wBuat">Buat akun & tampilkan daftar</button><div id="wList"></div></div>`);
+  el('wBuat').onclick = async () => {
+    el('wBuat').disabled = true; el('wList').textContent = 'Memproses...';
+    try {
+      const d = await api('buatAkunWali', [TOKEN]), link = location.origin + location.pathname;
+      el('wList').innerHTML = `<p>${d.daftar.length} akun wali (${d.baru} baru dibuat)</p><input id="wCari" placeholder="Cari nama atau NIS" aria-label="Cari santri">${d.daftar.map(x => {
+        const no = noWa(x.hp);
+        const pesan = `Assalamu'alaikum Wr. Wb.\nYth. Bapak/Ibu ${x.wali || 'wali santri'},\nAnda punya akun di aplikasi Pondok Pesantren Taajul Ulum untuk melihat perkembangan ${x.nama}.\n\nAlamat: ${link}\nUsername: ${x.nis}\nKata sandi: ${x.sandiAwal ? '123456 (ganti saat pertama masuk)' : 'yang sudah Bapak/Ibu buat'}\n\nMohon tidak diteruskan ke orang lain.\nWassalamu'alaikum Wr. Wb.`;
+        return `<div class="abs-row" data-cari="${esc((x.nama + ' ' + x.nis).toLowerCase())}"><span>${esc(x.nama)}<br><small>NIS ${esc(x.nis)}, kelas ${esc(x.kelas)}${x.sandiAwal ? '' : ', sandi sudah diganti'}</small></span><span>${no ? `<a class="btn primary" target="_blank" rel="noopener" href="https://wa.me/${no}?text=${encodeURIComponent(pesan)}" onclick="this.textContent='Sudah dibuka'">Kirim WA</a>` : '<small>HP wali kosong</small>'} <button class="btn secondary" data-reset="${esc(x.nis)}">Reset sandi</button></span></div>`;
+      }).join('')}`;
+      el('wCari').oninput = () => { const q = el('wCari').value.trim().toLowerCase(); el('wList').querySelectorAll('[data-cari]').forEach(b => b.classList.toggle('hidden', !b.dataset.cari.includes(q))); };
+      el('wList').querySelectorAll('[data-reset]').forEach(b => b.onclick = async () => { toast(await api('simpanResetWali', [TOKEN, b.dataset.reset])); });
+    } catch (e) { el('wList').textContent = ''; toast(e.message, true); }
+    finally { el('wBuat').disabled = false; }
+  };
+}
+function wajibGantiSandi() {
+  if (document.getElementById('dSandi')) return;
+  const d = document.createElement('dialog');
+  d.id = 'dSandi';
+  d.innerHTML = `<h3>Buat kata sandi baru</h3><p>Demi keamanan data santri, ganti sandi awal dulu.</p><form id="fS">
+    <div class="field"><label for="s1">Sandi baru (minimal 6 karakter)</label><input id="s1" type="password" minlength="6" required autocomplete="new-password"></div>
+    <div class="field"><label for="s2">Ulangi sandi baru</label><input id="s2" type="password" minlength="6" required autocomplete="new-password"></div>
+    <button class="btn primary full">Simpan</button></form><button class="btn secondary full" style="margin-top:8px" onclick="keluar()">Keluar</button>`;
+  document.body.appendChild(d);
+  d.addEventListener('cancel', e => e.preventDefault());
+  d.addEventListener('close', () => d.remove());
+  el('fS').onsubmit = async e => {
+    e.preventDefault();
+    if (el('s1').value !== el('s2').value) return alertSandi('Kata sandi tidak sama.');
+    try { await api('gantiPassword', [TOKEN, '123456', el('s1').value]); d.close(); buka('beranda'); toast('Kata sandi berhasil diganti.'); }
+    catch (err) { alertSandi(err.message); }
+  };
+  d.showModal();
+}
+/* pesan di dalam dialog, karena toast tertutup lapisan dialog */
+function alertSandi(teks) { const p = document.querySelector('#dSandi p'); p.textContent = teks; p.className = 'notice err'; }
 async function halamanDaftar(kode) {
   const w = document.createElement('div');
   w.className = 'daftar login-wrap';
@@ -1039,6 +1094,80 @@ async function halamanDaftar(kode) {
     kotak.innerHTML = `<p>${esc(err.message)}</p><button class="btn secondary full" id="dM">Ke halaman masuk</button>`;
     el('dM').onclick = () => location.replace(location.pathname);
   }
+}
+/* ---------- KONFIRMASI 2 LANGKAH ---------- */
+const TANYA = { simpanSantri:'Simpan data santri ini?', simpanSantriMassal:'Impor data santri? NIS yang sudah ada akan diperbarui.', simpanBukuInduk:'Simpan buku induk santri ini?', simpanAbsensiMassal:'Simpan absensi santri?', simpanAbsensiGuru:'Catat absensi guru?', simpanBayaran:'Simpan pembayaran?', simpanPelanggaran:'Simpan pelanggaran?', simpanHafalan:'Simpan setoran hafalan?', simpanPengguna:'Simpan akun pengguna?', buatUndangan:'Buat tautan undangan?', buatAkunWali:'Buat akun untuk semua wali santri?', simpanResetWali:'Kembalikan sandi wali ini ke 123456?' };
+function konfirmasi(action, args) {
+  const a = args[1] || {};
+  // scan QR tidak ditanya supaya scanner tetap bisa dipakai berurutan; sandi awal sudah diketik dua kali
+  if (!/^(simpan|hapus|buat|ganti)/.test(action) || a.KETERANGAN === 'QR' || (action === 'simpanAbsensiGuru' && document.getElementById('qI')) || document.getElementById('dSandi')) return Promise.resolve(true);
+  if (document.getElementById('dYa')) return Promise.resolve(false);
+  let teks = TANYA[action] || (action.startsWith('hapus') ? 'Hapus data ini? Tidak bisa dikembalikan.' : action === 'gantiPassword' ? 'Ganti kata sandi Anda?' : 'Simpan perubahan ini?');
+  if (action === 'simpanAbsensiGuru') teks = `Catat ${a.MODE === 'KELUAR' ? 'jam pulang' : a.STATUS && a.STATUS !== 'HADIR' ? a.STATUS : 'jam masuk'} guru ini?`;
+  if (action === 'simpanAbsensiMassal') teks = `Simpan absensi ${a.items.length} santri?`;
+  if (action === 'simpanSantriMassal') teks = `Impor ${args[1].length} santri? NIS yang sudah ada akan diperbarui.`;
+  return new Promise(jawab => {
+    const d = document.createElement('dialog');
+    d.id = 'dYa';
+    d.innerHTML = `<p></p><div class="alat"><button class="btn secondary" value="tidak" autofocus>Batal</button><button class="btn primary" value="ya">Ya, lanjutkan</button></div>`;
+    d.querySelector('p').textContent = teks;
+    d.querySelectorAll('button').forEach(b => b.onclick = () => d.close(b.value));
+    d.addEventListener('close', () => { d.remove(); jawab(d.returnValue === 'ya'); });
+    document.body.appendChild(d);
+    d.showModal();
+  });
+}
+/* ---------- BUKU INDUK ---------- */
+const tabSantri = () => tombolTab('ss', SUB_SANTRI, [['data','Data Santri'],['induk','Buku Induk']]);
+const pasangTabSantri = () => document.querySelectorAll('[data-ss]').forEach(b => b.onclick = () => { SUB_SANTRI = b.dataset.ss; renderSantri(); });
+const INDUK = [['NIS','NIS'],['NAMA','Nama'],['JK','Jenis kelamin'],['KELAS','Kelas'],['TTL','Tempat, tanggal lahir'],['ALAMAT','Alamat'],['NAMA_WALI','Wali santri'],['HP_WALI','No. HP wali santri'],['STATUS','Status'],['PENGHASILAN_WALI','Penghasilan wali santri'],['MEDSOS','Medsos santri']];
+let KELAS_BI = '';
+async function bukuInduk() {
+  SANTRI = await api('ambilDataSantri', [TOKEN]);
+  el('pageContent').innerHTML = tabSantri() + `<div class="card"><div class="grid-2">${pilihKelas('biK', SANTRI, KELAS_BI)}<div class="field"><label for="biC">Cari</label><input id="biC" placeholder="Nama atau NIS"></div></div><div id="biL"></div></div>`;
+  pasangTabSantri();
+  const gambar = () => {
+    KELAS_BI = el('biK').value;
+    const q = el('biC').value.trim().toLowerCase();
+    el('biL').innerHTML = SANTRI.filter(s => (!KELAS_BI || String(s.KELAS) === KELAS_BI) && (s.NAMA + ' ' + s.NIS).toLowerCase().includes(q)).map(s => `<div class="abs-row"><span>${esc(s.NAMA)}<br><small>NIS ${esc(s.NIS)}, kelas ${esc(s.KELAS)}</small></span><button class="btn secondary" data-bi="${esc(s.NIS)}">Buka</button></div>`).join('') || 'Tidak ada santri.';
+    el('biL').querySelectorAll('[data-bi]').forEach(b => b.onclick = () => lembarInduk(b.dataset.bi));
+  };
+  el('biK').onchange = el('biC').oninput = gambar;
+  gambar();
+}
+function kecilkanFoto(file) {
+  return new Promise((ok, gagal) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = 300; c.height = 400;
+      const s = Math.max(300 / img.width, 400 / img.height), w = img.width * s, t = img.height * s;
+      c.getContext('2d').drawImage(img, (300 - w) / 2, (400 - t) / 2, w, t);
+      URL.revokeObjectURL(url);
+      let q = .8, data = c.toDataURL('image/jpeg', q);
+      while (data.length > 45000 && q > .3) data = c.toDataURL('image/jpeg', q -= .1);
+      ok(data);
+    };
+    img.onerror = () => gagal(new Error('File itu bukan gambar yang bisa dibaca.'));
+    img.src = url;
+  });
+}
+async function lembarInduk(nis) {
+  const s = SANTRI.find(x => String(x.NIS) === nis);
+  el('pageContent').innerHTML = '<div class="card">Memuat...</div>';
+  let foto = await api('ambilFoto', [TOKEN, nis]) || (/^https:/.test(s.PHOTO_URL) ? s.PHOTO_URL : ''), fotoBaru = '';
+  el('pageContent').innerHTML = `<div class="card"><div class="alat no-print"><button class="btn secondary" id="biB">Kembali</button><button class="btn secondary" onclick="window.print()">Cetak</button></div>
+    <h3>Buku induk santri, Pondok Pesantren Taajul Ulum</h3>
+    <div class="profil-head"><img id="biF" class="profil-foto ${foto ? '' : 'hidden'}" alt="Foto santri" src="${esc(foto)}"><label class="no-print">Foto santri<input type="file" id="biU" accept="image/*"></label></div>
+    <form id="fBI" class="grid-2">${INDUK.map(([k, l]) => `<div class="field"><label for="bi_${k}">${l}</label>${k === 'JK' || k === 'STATUS' ? `<select id="bi_${k}">${(k === 'JK' ? ['Laki-laki','Perempuan'] : ['AKTIF','ALUMNI','KELUAR']).map(v => `<option>${v}</option>`).join('')}</select>` : `<input id="bi_${k}" ${k === 'NIS' ? 'readonly' : ''}>`}</div>`).join('')}<div class="no-print"><button class="btn primary">Simpan buku induk</button></div></form></div>`;
+  INDUK.forEach(([k]) => { const v = String(s[k] || ''); if (k === 'JK') el('bi_JK').value = putri(s) ? 'Perempuan' : 'Laki-laki'; else if (v) el('bi_' + k).value = v; });
+  el('biB').onclick = () => renderSantri();
+  el('biU').onchange = async () => { if (!el('biU').files[0]) return; fotoBaru = await kecilkanFoto(el('biU').files[0]); el('biF').src = fotoBaru; el('biF').classList.remove('hidden'); };
+  el('fBI').onsubmit = async e => {
+    e.preventDefault();
+    const d = { FOTO:fotoBaru }; INDUK.forEach(([k]) => d[k] = el('bi_' + k).value);
+    toast(await api('simpanBukuInduk', [TOKEN, d]));
+    INDUK.forEach(([k]) => s[k] = d[k]); fotoBaru = '';
+  };
 }
 const KODE_DAFTAR = new URLSearchParams(location.search).get('daftar');
 if (KODE_DAFTAR) halamanDaftar(KODE_DAFTAR); else cekSesi();
