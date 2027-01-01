@@ -369,16 +369,16 @@ async function renderPengguna() {
   if (USER.role !== 'ADMIN') { el('pageContent').innerHTML = `<div class="card"><h3>Akun Anda</h3><p>Nama: ${esc(USER.nama)}<br>Role: <strong>${esc(USER.role)}</strong></p></div>`; return; }
   const list = await api('ambilPengguna', [TOKEN]);
   el('pageContent').innerHTML = `
-    <div class="card"><h3>Tambah / Ubah Pengguna</h3>
-      <form id="fUsr" class="grid-2">
-        <div class="field"><label>Username *</label><input id="uUn" required></div>
-        <div class="field"><label>Password (kosongkan jika ubah)</label><input id="uPw" type="password"></div>
-        <div class="field"><label>Nama Lengkap *</label><input id="uNm" required></div>
-        <div class="field"><label>Role *</label><select id="uRl"><option>ADMIN</option><option>GURU</option><option>ABSENTOR</option><option>WALI</option></select></div>
-        <div class="field"><label>Kelas Tugas (Guru)</label><input id="uKls"></div>
-        <div class="field"><label>No. HP (Wali)</label><input id="uHp"></div>
-        <div class="field"><label>Status</label><select id="uSt"><option>AKTIF</option><option>NONAKTIF</option></select></div>
-        <div><button class="btn primary">Simpan Pengguna</button></div>
+    <div class="card"><h3 id="uJudul">Tambah pengguna baru</h3>
+      <form id="fUsr" class="grid-2" autocomplete="off"><input type="hidden" id="uId">
+        <div class="field"><label for="uRl">Jenis akun *</label><select id="uRl" required><option value="">Pilih jenis akun</option><option>ADMIN</option><option>GURU</option><option>ABSENTOR</option><option>WALI</option></select></div>
+        <div class="field"><label for="uNm">Nama lengkap *</label><input id="uNm" required autocomplete="off"></div>
+        <div class="field"><label for="uUn">Username *</label><input id="uUn" required autocomplete="off" readonly onfocus="this.readOnly=false"></div>
+        <div class="field"><label for="uPw" id="lPw">Password * (minimal 6 karakter)</label><input id="uPw" type="password" minlength="6" autocomplete="new-password" required></div>
+        <div class="field" id="boxHp"><label for="uHp">No. HP</label><input id="uHp" type="tel" autocomplete="off"></div>
+        <div class="field hidden" id="boxKls"><label for="uKls">Kelas tugas (boleh kosong)</label><input id="uKls" autocomplete="off"></div>
+        <div class="field"><label for="uSt">Status</label><select id="uSt"><option>AKTIF</option><option>NONAKTIF</option></select></div>
+        <div class="alat"><button class="btn primary">Simpan</button><button class="btn secondary" type="button" id="uBatal">Batal</button></div>
       </form>
     </div>
     <div class="card"><h3>Daftar Pengguna (${list.length})</h3><div class="table-wrap"><table><thead><tr><th>Username</th><th>Nama</th><th>Role</th><th>HP / Kelas</th><th>Status</th><th></th></tr></thead><tbody>
@@ -386,9 +386,17 @@ async function renderPengguna() {
     </tbody></table></div></div>`;
   el('fUsr').onsubmit = async e => {
     e.preventDefault();
-    toast(await api('simpanPengguna', [TOKEN, { USERNAME: el('uUn').value, PASSWORD: el('uPw').value, NAMA: el('uNm').value, ROLE: el('uRl').value, KELAS_TUGAS: el('uKls').value, NO_HP: el('uHp').value, STATUS: el('uSt').value }]));
+    toast(await api('simpanPengguna', [TOKEN, { ID: el('uId').value, USERNAME: el('uUn').value, PASSWORD: el('uPw').value, NAMA: el('uNm').value, ROLE: el('uRl').value, KELAS_TUGAS: el('uRl').value === 'GURU' ? el('uKls').value : '', NO_HP: el('uHp').value, STATUS: el('uSt').value }]));
     renderAkun();
   };
+  el('uRl').onchange = aturForm;
+  el('uBatal').onclick = () => renderAkun();
+}
+function aturForm() {
+  el('boxKls').classList.toggle('hidden', el('uRl').value !== 'GURU');
+  const ubah = !!el('uId').value;
+  el('uPw').required = !ubah;
+  el('lPw').textContent = ubah ? 'Password baru (kosongkan kalau tidak diganti)' : 'Password * (minimal 6 karakter)';
 }
 
 /* ---------- 3. MENU NILAI (AKHLAK, ABSENSI, AKADEMIK, MUHAFADZOH, HAFALAN, RAPORT) ---------- */
@@ -656,8 +664,11 @@ async function renderAkun() {
   if (USER.role === 'ADMIN') kartuUndang();
   document.querySelectorAll('[data-u]').forEach(b => b.onclick = async () => {
     const x = (await api('ambilPengguna', [TOKEN])).find(u => String(u.USERNAME) === b.dataset.u);
-    Object.entries({ uUn:'USERNAME', uNm:'NAMA', uRl:'ROLE', uKls:'KELAS_TUGAS', uHp:'NO_HP', uSt:'STATUS' }).forEach(([id, k]) => el(id).value = x[k]);
-    scrollTo(0, 0);
+    Object.entries({ uUn:'USERNAME', uNm:'NAMA', uRl:'ROLE', uKls:'KELAS_TUGAS', uHp:'NO_HP', uSt:'STATUS', uId:'ID' }).forEach(([id, k]) => el(id).value = x[k]);
+    el('uPw').value = '';
+    el('uJudul').textContent = 'Mengubah akun: ' + x.USERNAME;
+    aturForm();
+    el('fUsr').scrollIntoView();
   });
   el('pageContent').insertAdjacentHTML('beforeend', `<div class="card"><h3>Ganti password saya</h3><form id="fPw" class="grid-2"><div class="field"><label>Password lama</label><input type="password" id="pwL" required></div><div class="field"><label>Password baru</label><input type="password" id="pwB" minlength="6" required></div><div><button class="btn primary">Ganti password</button></div></form></div>`);
   el('fPw').onsubmit = async e => { e.preventDefault(); toast(await api('gantiPassword', [TOKEN, el('pwL').value, el('pwB').value])); e.target.reset(); };
