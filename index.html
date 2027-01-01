@@ -118,6 +118,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 @media(prefers-reduced-motion:reduce){#laci{animation:none}}
 @media(max-width:899px){.kartu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.k{padding:11px}.k small{display:block;font-size:11px;min-height:30px}.k strong{font-size:24px}.k span{display:block;font-size:10px}}
 button:disabled{cursor:not-allowed;opacity:.45}
+.daftar{position:fixed;inset:0;z-index:60;overflow:auto}
 </style>
 </head>
 <body>
@@ -218,8 +219,8 @@ const ICON = {
   pengguna:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'
 };
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
-const NAMA = { beranda:'Beranda', santri:'Santri', guru:'Guru', absensi:'Absensi', qr:'Scan QR', rekap:'Rekap', jadwal:'Jadwal', kalender:'Kalender', nilai:'Nilai', hafalan:'Hafalan', pelanggaran:'Pelanggaran', prestasi:'Prestasi', bayaran:'Bayaran', log:'Log Aktivitas', pengguna:'Akun' };
-const GRUP = [['Data', ['santri','guru']], ['Kehadiran', ['absensi','qr','rekap']], ['Akademik', ['jadwal','kalender','nilai','hafalan']], ['Kesantrian', ['pelanggaran','prestasi']], ['Administrasi', ['bayaran','log','pengguna']]];
+const NAMA = { beranda:'Beranda', santri:'Santri', guru:'Guru', absensi:'Absensi', rekap:'Rekap', jadwal:'Jadwal', kalender:'Kalender', nilai:'Nilai', hafalan:'Hafalan', pelanggaran:'Pelanggaran', prestasi:'Prestasi', bayaran:'Bayaran', log:'Log Aktivitas', pengguna:'Akun' };
+const GRUP = [['Data', ['santri','guru']], ['Kehadiran', ['absensi','rekap']], ['Akademik', ['jadwal','kalender','nilai','hafalan']], ['Kesantrian', ['pelanggaran','prestasi']], ['Administrasi', ['bayaran','log','pengguna']]];
 const judulGrup = k => { const g = GRUP.find(([, a]) => a.filter(boleh)[0] === k); return g ? `<small class="grup">${g[0]}</small>` : ''; };
 const SESI = ['SEKOLAH','WAJIB BELAJAR','SOROGAN'], HARI = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
 const JENIS = ['PELAJARAN','WAJIB BELAJAR','SOROGAN'];
@@ -289,7 +290,6 @@ function buka(page, bnav) {
   else if (page==='santri') renderSantri();
   else if (page==='guru') renderGuru();
   else if (page==='absensi') renderAbsensi();
-  else if (page==='qr') renderQr();
   else if (page==='nilai') renderNilai('akhlak');
   else if (page==='pelanggaran') renderPelanggaran();
   else if (page==='prestasi') renderPrestasi();
@@ -397,7 +397,7 @@ async function renderNilai(tab) {
   const opt = SANTRI.map(s=>`<option value="${esc(s.NIS)}|${esc(s.KELAS)}">${esc(s.NAMA)} (${esc(s.KELAS)})</option>`).join('');
   el('pageContent').innerHTML = `
     <div class="tabs">
-      ${[['akhlak','Akhlak (30%)'],['absensi','Absensi (30%)'],['akademik','Akademik (20%)'],['muhafadzoh','Muhafadzoh (20%)'],['hafalan','Hafalan'],['raport','Raport']].map(([k,l])=>
+      ${[['akhlak','Akhlak (30%)'],['absensi','Absensi (30%)'],['akademik','Akademik (20%)'],['muhafadzoh','Muhafadzoh (20%)'],['raport','Raport']].map(([k,l])=>
         `<button class="tab ${tab===k?'active':''}" onclick="renderNilai('${k}')">${l}</button>`
       ).join('')}
     </div>
@@ -437,17 +437,6 @@ async function renderNilai(tab) {
         <button class="btn primary">Simpan Muhafadzoh</button>
       </form></div>`;
     el('fMh').onsubmit = async e => { e.preventDefault(); const [n,k]=el('mhN').value.split('|'); toast(await api('simpanMuhafadzoh', [TOKEN, { NIS:n, KELAS:k, SETORAN_MINGGUAN:el('mhS').value, PREDIKAT:el('mhP').value }])); };
-  } else if (tab === 'hafalan') {
-    el('nilaiBody').innerHTML = `<div class="card"><h3>Sub Hafalan Santri</h3>
-      <form id="fHf">
-        <div class="field"><label>Santri</label><select id="hfN">${opt}</select></div>
-        <div class="field"><label>Kitab / Surat</label><input id="hfK" required placeholder="Contoh: Jurumiyah / Juz 30"></div>
-        <div class="field"><label>Batas Hafalan</label><input id="hfB" placeholder="Bait / Ayat"></div>
-        <div class="field"><label>Jumlah bait / ayat</label><input id="hfJ" type="number" min="0" required></div>
-        <div class="field"><label>Status</label><select id="hfS"><option>LANCAR</option><option>MURAJAAH</option><option>BELUM</option></select></div>
-        <button class="btn primary">Simpan Hafalan</button>
-      </form></div>`;
-    el('fHf').onsubmit = async e => { e.preventDefault(); const [n,k]=el('hfN').value.split('|'); toast(await api('simpanHafalan', [TOKEN, { NIS:n, KELAS:k, KITAB_SURAT:el('hfK').value, BATAS_HAFALAN:el('hfB').value, JUMLAH:el('hfJ').value, STATUS:el('hfS').value }])); };
   } else if (tab === 'raport') {
     const sem = window._SEM || semKini();
     const jkNis = new Set(SANTRI.filter(cocokJk).map(s => String(s.NIS)));
@@ -519,61 +508,92 @@ async function bukaProfil(nis) {
   document.querySelectorAll('[data-selesai]').forEach(b => b.onclick = async () => { toast(await api('simpanSelesaiHukuman', [TOKEN, b.dataset.selesai])); bukaProfil(nis); });
 }
 
-/* ---------- 5. ABSENSI & QR ---------- */
+/* ---------- 5. ABSENSI (santri & guru, manual & QR) ---------- */
+let AB = { siapa:'santri', cara:'manual', sesi:'SEKOLAH', kelas:'' };
+let qrStream = null;
+const tombolTab = (nama, kini, daftar) => `<div class="tabs">${daftar.map(([v, l]) => `<button class="tab ${kini === v ? 'active' : ''}" data-${nama}="${v}">${l}</button>`).join('')}</div>`;
 async function renderAbsensi() {
-  SANTRI = (await api('ambilDataSantri', [TOKEN])).filter(s => s.STATUS === 'AKTIF' && cocokJk(s));
-  const kelas = [...new Set(SANTRI.map(s => String(s.KELAS)))].sort();
-  el('pageContent').innerHTML = `<div class="card"><h3>Absensi per kelas</h3><div class="alat">${pilihJk('renderAbsensi()')}</div><div class="grid-2">
-    <div class="field"><label>Sesi</label><select id="aJ">${pilihan(SESI)}</select></div>
-    <div class="field"><label>Kelas</label><select id="aK">${kelas.map(k => `<option>${esc(k)}</option>`).join('')}</select></div>
-    <div class="field"><label>Tanggal</label><input type="date" id="aT" value="${today()}"></div></div>
-    <div id="aList"></div></div>`;
+  stopQr();
+  el('pageContent').innerHTML = tombolTab('siapa', AB.siapa, [['santri','Absensi Santri'],['guru','Absensi Guru']]) + tombolTab('cara', AB.cara, [['manual','Manual'],['qr','QR / Scanner']])
+    + `<div class="card"><div class="alat"><select id="aJ" aria-label="Kegiatan">${SESI.map(s => `<option ${AB.sesi === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div><div id="aIsi">Memuat...</div></div>`;
+  document.querySelectorAll('[data-siapa]').forEach(b => b.onclick = () => { AB.siapa = b.dataset.siapa; renderAbsensi(); });
+  document.querySelectorAll('[data-cara]').forEach(b => b.onclick = () => { AB.cara = b.dataset.cara; renderAbsensi(); });
+  el('aJ').onchange = () => { AB.sesi = el('aJ').value; renderAbsensi(); };
+  if (AB.cara === 'qr') return absenQr();
+  if (AB.siapa === 'guru') return absenGuru();
+  return absenSantri();
+}
+async function absenSantri() {
+  const semua = await api('ambilDaftarAbsen', [TOKEN]), kotak = el('aIsi');
+  const kelas = [...new Set(semua.map(s => s.KELAS))].sort();
+  kotak.innerHTML = `<div class="alat"><select id="aK" aria-label="Kelas"><option value="">Semua kelas</option>${kelas.map(k => `<option ${AB.kelas === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>${pilihJk('renderAbsensi()')}<input type="date" id="aT" aria-label="Tanggal" value="${today()}"></div><div id="aList"></div>`;
   const muat = async () => {
-    const k = el('aK').value, t = el('aT').value, j = el('aJ').value;
+    AB.kelas = el('aK').value;
+    const t = el('aT').value, k = AB.kelas, sesi = AB.sesi;
     el('aList').textContent = 'Memuat...';
-    const ada = await api('ambilAbsensiTanggal', [TOKEN, t, j]);
-    if (!el('aList') || el('aK').value !== k || el('aT').value !== t || el('aJ').value !== j) return;
-    const list = SANTRI.filter(s => String(s.KELAS) === k);
-    el('aList').innerHTML = list.map((s, i) => `<div class="abs-row" data-nis="${esc(s.NIS)}"><span>${esc(s.NAMA)}</span><div class="seg">${['HADIR','IZIN','SAKIT','ALPA'].map(v => `<label title="${v}"><input type="radio" name="r${i}" value="${v}" ${(ada[s.NIS] || 'HADIR') === v ? 'checked' : ''}><span>${v[0]}</span></label>`).join('')}</div></div>`).join('')
+    const ada = await api('ambilAbsensiTanggal', [TOKEN, t, sesi]);
+    if (!kotak.isConnected || el('aT').value !== t || el('aK').value !== k) return;
+    const list = semua.filter(s => (!k || s.KELAS === k) && cocokJk(s)).sort((a, b) => a.KELAS.localeCompare(b.KELAS) || String(a.NAMA).localeCompare(String(b.NAMA)));
+    el('aList').innerHTML = list.map((s, i) => `<div class="abs-row" data-nis="${esc(s.NIS)}"><span>${esc(s.NAMA)}<br><small>Kelas ${esc(s.KELAS)}</small></span><div class="seg">${['HADIR','IZIN','SAKIT','ALPA'].map(v => `<label title="${v}"><input type="radio" name="r${i}" value="${v}" ${(ada[s.NIS] || 'HADIR') === v ? 'checked' : ''}><span>${v[0]}</span></label>`).join('')}</div></div>`).join('')
       + (list.length ? '<p style="font-size:12px">H hadir, I izin, S sakit, A alpa</p><button class="btn primary full" id="aSave">Simpan absensi</button>' : 'Belum ada santri aktif.');
     if (el('aSave')) el('aSave').onclick = async () => {
-      const items = [...document.querySelectorAll('.abs-row')].map(r => ({ NIS:r.dataset.nis, STATUS:r.querySelector('input:checked').value }));
-      toast(await api('simpanAbsensiMassal', [TOKEN, { TANGGAL:t, SESI:j, items }]));
+      const items = [...el('aList').querySelectorAll('.abs-row')].map(x => ({ NIS:x.dataset.nis, STATUS:x.querySelector('input:checked').value }));
+      toast(await api('simpanAbsensiMassal', [TOKEN, { TANGGAL:t, SESI:sesi, items }]));
     };
   };
-  el('pageContent').insertAdjacentHTML('beforeend', `<div class="card"><h3>Rekap bulanan</h3><div class="grid-2"><input type="month" id="rB" aria-label="Bulan" value="${today().slice(0,7)}"><button class="btn secondary" id="rU">Unduh Excel</button></div></div>`);
-  el('rU').onclick = async () => {
-    const b = el('rB').value, rows = await api('ambilRekapAbsensi', [TOKEN, b]);
-    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Absensi');
-    XLSX.writeFile(wb, 'Absensi_' + b + '.xlsx');
-  };
-  el('aJ').onchange = el('aK').onchange = el('aT').onchange = muat;
+  el('aK').onchange = el('aT').onchange = muat;
   muat();
 }
-let qrStream = null;
-function renderQr() {
-  el('pageContent').innerHTML = `<div class="card"><h3>Scan QR Absensi</h3><div class="field"><label>Sesi</label><select id="qrSesi">${pilihan(SESI)}</select></div><div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn primary" onclick="mulaiQr()">Mulai Kamera</button><button class="btn secondary" onclick="stopQr()">Stop</button></div><video id="qrVid" style="width:100%;border-radius:14px;background:#000" playsinline></video><canvas id="qrCvs" class="hidden"></canvas><div id="qrRes" class="notice hidden" style="margin-top:10px"></div></div>`;
+async function absenGuru() {
+  const d = await api('ambilAbsenGuru', [TOKEN, AB.sesi]), kotak = el('aIsi');
+  if (!kotak) return;
+  const status = USER.role === 'GURU' ? ['IZIN','SAKIT'] : ['IZIN','SAKIT','ALPA'];
+  kotak.innerHTML = d.guru.map((x, i) => {
+    const a = d.absen[x.ID] || {};
+    return `<div class="abs-row"><span>${esc(x.NAMA)}<br><small>${a.STATUS ? `<span class="badge ${a.STATUS === 'HADIR' ? '' : 'off'}">${esc(a.STATUS)}</span> Masuk ${esc(a.JAM_MASUK || '-')}, pulang ${esc(a.JAM_KELUAR || '-')}` : 'Belum diabsen'}</small></span><span><button class="btn primary" data-g="${i}" data-m="MASUK" ${a.JAM_MASUK ? 'disabled' : ''}>Masuk</button> <button class="btn secondary" data-g="${i}" data-m="KELUAR" ${!a.JAM_MASUK || a.JAM_KELUAR ? 'disabled' : ''}>Pulang</button> ${status.map(v => `<button class="btn secondary" data-g="${i}" data-s="${v}">${v}</button>`).join(' ')}</span></div>`;
+  }).join('') || (USER.role === 'GURU' ? 'Akun Anda belum terhubung ke data guru. Minta Admin menyamakan No. HP atau nama.' : 'Belum ada data guru.');
+  kotak.querySelectorAll('[data-g]').forEach(b => b.onclick = async () => {
+    const x = d.guru[b.dataset.g], v = b.dataset.s;
+    if (!confirm(`Catat ${v || (b.dataset.m === 'KELUAR' ? 'jam pulang' : 'jam masuk')} untuk ${x.NAMA}?`)) return;
+    b.textContent = 'Menyimpan...';
+    try { toast(await api('simpanAbsensiGuru', [TOKEN, { ID_GURU:x.ID, MODE:b.dataset.m, STATUS:v || 'HADIR', SESI:AB.sesi }])); }
+    finally { if (b.isConnected) renderAbsensi(); }
+  });
 }
-async function mulaiQr() {
-  try {
-    qrStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'environment' } });
-    const v = el('qrVid'); v.srcObject = qrStream; await v.play();
-    const loop = () => {
-      if (!qrStream) return;
-      if (v.readyState >= 2) {
-        const c = el('qrCvs'); c.width = v.videoWidth; c.height = v.videoHeight;
-        const ctx = c.getContext('2d'); ctx.drawImage(v,0,0);
-        const code = jsQR(ctx.getImageData(0,0,c.width,c.height).data, c.width, c.height);
-        if (code && code.data) {
-          el('qrRes').textContent = 'Terbaca: ' + code.data; el('qrRes').classList.remove('hidden');
-          api('simpanAbsensiSantri', [TOKEN, { NIS:code.data.trim(), KELAS:'', STATUS:'HADIR', KETERANGAN:'QR', SESI:el('qrSesi').value }]).then(m=>el('qrRes').textContent=m);
-          stopQr(); return;
-        }
-      }
-      requestAnimationFrame(loop);
+function absenQr() {
+  const guru = AB.siapa === 'guru';
+  el('aIsi').innerHTML = `${guru ? '<div class="alat"><select id="qM" aria-label="Jenis absen"><option value="MASUK">Masuk</option><option value="KELUAR">Pulang</option></select></div>' : ''}
+    <div class="field"><label for="qI">Arahkan scanner ke kartu, atau ketik ${guru ? 'kode guru' : 'NIS'} lalu Enter</label><input id="qI" autocomplete="off" inputmode="text"></div>
+    <button class="btn secondary" id="qK">Pakai kamera</button><video id="qV" class="hidden" playsinline muted style="width:100%;border-radius:12px;margin-top:10px"></video><div id="qH" aria-live="polite"></div>`;
+  const terakhir = {}; let antre = Promise.resolve();
+  const catat = kode => {
+    kode = String(kode).trim();
+    if (!kode || Date.now() - (terakhir[kode] || 0) < 5000) return;
+    terakhir[kode] = Date.now();
+    const sesi = AB.sesi, mode = guru ? el('qM').value : '', baris = document.createElement('div');
+    baris.className = 'abs-row'; baris.textContent = `${kode}: menyimpan...`; el('qH').prepend(baris);
+    antre = antre.then(async () => {
+      try {
+        if (guru !== kode.startsWith('G:')) throw new Error(guru ? 'Ini bukan kartu guru.' : 'Ini kartu guru, pindah ke Absensi Guru.');
+        baris.textContent = guru ? await api('simpanAbsensiGuru', [TOKEN, { ID_GURU:kode.slice(2), MODE:mode, SESI:sesi }]) : await api('simpanAbsensiSantri', [TOKEN, { NIS:kode, STATUS:'HADIR', KETERANGAN:'QR', SESI:sesi }]);
+      } catch (e) { delete terakhir[kode]; baris.textContent = `${kode}: ${e.message}`; toast(e.message, true); }
+    });
+  };
+  el('qI').onkeydown = e => { if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); catat(el('qI').value); el('qI').value = ''; } };
+  el('qI').focus();
+  el('qK').onclick = async () => {
+    const v = el('qV'); stopQr();
+    try { qrStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'environment' } }); }
+    catch { return toast('Kamera tidak bisa dibuka.', true); }
+    v.srcObject = qrStream; v.classList.remove('hidden'); await v.play();
+    const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently:true }), aliran = qrStream;
+    const baca = () => {
+      if (qrStream !== aliran || !v.isConnected) return;
+      if (v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight; x.drawImage(v, 0, 0); const k = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height); if (k) catat(k.data); }
+      requestAnimationFrame(baca);
     };
-    requestAnimationFrame(loop);
-  } catch (e) { toast('Gagal buka kamera: ' + e.message); }
+    baca();
+  };
 }
 function stopQr() { if (qrStream) { qrStream.getTracks().forEach(t=>t.stop()); qrStream = null; } }
 
@@ -633,6 +653,7 @@ function kartuQr() {
 }
 async function renderAkun() {
   await renderPengguna();
+  if (USER.role === 'ADMIN') kartuUndang();
   document.querySelectorAll('[data-u]').forEach(b => b.onclick = async () => {
     const x = (await api('ambilPengguna', [TOKEN])).find(u => String(u.USERNAME) === b.dataset.u);
     Object.entries({ uUn:'USERNAME', uNm:'NAMA', uRl:'ROLE', uKls:'KELAS_TUGAS', uHp:'NO_HP', uSt:'STATUS' }).forEach(([id, k]) => el(id).value = x[k]);
@@ -641,38 +662,17 @@ async function renderAkun() {
   el('pageContent').insertAdjacentHTML('beforeend', `<div class="card"><h3>Ganti password saya</h3><form id="fPw" class="grid-2"><div class="field"><label>Password lama</label><input type="password" id="pwL" required></div><div class="field"><label>Password baru</label><input type="password" id="pwB" minlength="6" required></div><div><button class="btn primary">Ganti password</button></div></form></div>`);
   el('fPw').onsubmit = async e => { e.preventDefault(); toast(await api('gantiPassword', [TOKEN, el('pwL').value, el('pwB').value])); e.target.reset(); };
 }
-let TAB_GURU = 'absen';
 async function renderGuru() {
-  const [master, hadir] = await Promise.all([api('ambilMaster', [TOKEN]), api('ambilRekapHadir', [TOKEN, today(), today()])]);
-  const list = master.guru, adm = USER.role === 'ADMIN';
-  const absen = x => hadir.guru.find(a => String(a.nama) === String(x.NAMA)) || {};
-  const tabs = `<div class="tabs">${[['absen','Absensi hari ini'],['daftar','Daftar guru']].map(([k, l]) => `<button class="tab ${TAB_GURU === k ? 'active' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>`;
-  const kosong = '<small>Belum ada data guru.</small>';
-  let isi;
-  if (TAB_GURU === 'absen') {
-    const sudah = list.filter(x => absen(x).status).length;
-    isi = `<div class="card"><h3>${new Date().toLocaleDateString('id-ID', { weekday:'long', day:'numeric', month:'long' })}: ${sudah} dari ${list.length} guru sudah diabsen</h3>${list.map((x, i) => {
-      const a = absen(x);
-      return `<div class="abs-row"><span>${esc(x.NAMA)}<br><small>${a.status ? `<span class="badge ${a.status === 'HADIR' ? '' : 'off'}">${esc(a.status)}</span> Masuk ${esc(a.masuk || '-')}, pulang ${esc(a.keluar || '-')}` : 'Belum diabsen'}</small></span><span><button class="btn primary" data-g="${i}" data-m="MASUK" ${a.masuk ? 'disabled' : ''}>Masuk</button> <button class="btn secondary" data-g="${i}" data-m="KELUAR" ${!a.masuk || a.keluar ? 'disabled' : ''}>Pulang</button> ${['IZIN','SAKIT','ALPA'].map(v => `<button class="btn secondary" data-g="${i}" data-s="${v}">${v}</button>`).join(' ')}</span></div>`;
-    }).join('') || kosong}</div>`;
-  } else {
-    isi = (adm ? `<div class="card"><h3>Tambah / ubah guru</h3><form id="fG" class="grid-2"><input type="hidden" id="gId">
-      <div class="field"><label>Nama</label><input id="gNm" required></div><div class="field"><label>No. HP</label><input id="gHp"></div>
-      <div class="field"><label>Mapel / kitab</label><input id="gMp"></div><div class="field"><label>Kelas tugas</label><input id="gKl"></div>
-      <div><button class="btn primary">Simpan guru</button></div></form></div>` : '')
-      + `<div class="card"><h3>Daftar guru (${list.length})</h3><div class="table-wrap"><table><thead><tr><th>Nama</th><th>Mapel / kitab</th><th>Kelas tugas</th><th>No. HP</th><th></th></tr></thead><tbody>${list.map((x, i) => `<tr><td>${esc(x.NAMA)}</td><td>${esc(x.MAPEL)}</td><td>${esc(x.KELAS_TUGAS)}</td><td>${esc(x.NO_HP)}</td><td>${adm ? `<button class="btn secondary" data-e="${i}">Ubah</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="5">${kosong}</td></tr>`}</tbody></table></div></div>`;
-  }
-  el('pageContent').innerHTML = tabs + isi;
-  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { TAB_GURU = b.dataset.tab; renderGuru(); });
-  document.querySelectorAll('[data-g]').forEach(b => b.onclick = async () => {
-    const x = list[b.dataset.g], v = b.dataset.s;
-    if (!confirm(v ? `Catat ${v} untuk ${x.NAMA}?` : `Catat jam ${b.dataset.m === 'KELUAR' ? 'pulang' : 'masuk'} untuk ${x.NAMA}?`)) return;
-    b.textContent = 'Menyimpan...';
-    try { toast(await api('simpanAbsensiGuru', [TOKEN, { ID_GURU:x.ID, NAMA_GURU:x.NAMA, MODE:b.dataset.m, STATUS:v || 'HADIR' }])); }
-    finally { if (b.isConnected) await renderGuru(); }
-  });
-  document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const x = list[b.dataset.e]; el('gId').value = x.ID; el('gNm').value = x.NAMA; el('gHp').value = x.NO_HP; el('gMp').value = x.MAPEL; el('gKl').value = x.KELAS_TUGAS; scrollTo(0, 0); });
-  if (el('fG')) el('fG').onsubmit = async e => { e.preventDefault(); toast(await api('simpanGuru', [TOKEN, { ID:el('gId').value, NAMA:el('gNm').value, NO_HP:el('gHp').value, MAPEL:el('gMp').value, KELAS_TUGAS:el('gKl').value }])); renderGuru(); };
+  const list = (await api('ambilMaster', [TOKEN])).guru, adm = USER.role === 'ADMIN';
+  const F = [['NAMA','Nama'],['LULUSAN','Lulusan'],['KELAS_TUGAS','Guru kelas'],['MAPEL','Mata pelajaran'],['NO_HP','No. HP'],['TTL','Tempat, tanggal lahir'],['ALAMAT','Alamat']];
+  el('pageContent').innerHTML = (adm ? `<div class="card no-print"><h3>Profil guru</h3><form id="fG" class="grid-2"><input type="hidden" id="g_ID">${F.map(([k, l]) => `<div class="field"><label for="g_${k}">${l}</label><input id="g_${k}" ${k === 'NAMA' ? 'required' : ''}></div>`).join('')}<div><button class="btn primary">Simpan guru</button></div></form></div>` : '')
+    + `<div class="card"><h3>Daftar guru (${list.length})</h3><div class="alat no-print"><button class="btn secondary" id="gQr">Cetak kartu QR guru</button></div><div class="table-wrap"><table><thead><tr>${F.map(f => `<th>${f[1]}</th>`).join('')}<th></th></tr></thead><tbody>${list.map((x, i) => `<tr>${F.map(([k]) => `<td>${esc(x[k])}</td>`).join('')}<td>${adm ? `<button class="btn secondary" data-e="${i}">Ubah</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="8">Belum ada data guru.</td></tr>'}</tbody></table></div></div>`;
+  el('gQr').onclick = () => {
+    el('pageContent').innerHTML = `<div class="no-print" style="margin-bottom:10px"><button class="btn secondary" onclick="buka('guru')">Kembali</button> <button class="btn primary" onclick="window.print()">Cetak</button></div><div class="qr-grid">${list.map((x, i) => `<div class="qr"><div id="qg${i}"></div><strong>${esc(x.NAMA)}</strong><br>Guru</div>`).join('')}</div>`;
+    list.forEach((x, i) => new QRCode(el('qg' + i), { text:'G:' + x.ID, width:110, height:110 }));
+  };
+  document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const x = list[b.dataset.e]; ['ID', ...F.map(f => f[0])].forEach(k => el('g_' + k).value = x[k] || ''); scrollTo(0, 0); });
+  if (el('fG')) el('fG').onsubmit = async e => { e.preventDefault(); const d = { JK:(list.find(x => x.ID === el('g_ID').value) || {}).JK }; ['ID', ...F.map(f => f[0])].forEach(k => d[k] = el('g_' + k).value); toast(await api('simpanGuru', [TOKEN, d])); renderGuru(); };
 }
 let JK = '';
 const putri = s => /perempuan|putri|^p$/i.test(String(s.JK).trim());
@@ -776,8 +776,16 @@ async function imporSantri(input) {
 }
 const predikat = v => v >= 90 ? ['Mumtaz','Istimewa'] : v >= 80 ? ['Jayyid Jiddan','Sangat Baik'] : v >= 70 ? ['Jayyid','Baik'] : v >= 60 ? ['Maqbul','Cukup'] : v >= 50 ? ["Dha'if",'Lemah'] : ["Dha'if Jiddan",'Sangat Lemah'];
 /* ---------- REKAP ABSENSI ---------- */
-function renderRekap() {
-  el('pageContent').innerHTML = `<div class="card no-print"><h3>Rekap absensi</h3><div class="alat">
+function renderRekap(tab = 'absensi') {
+  const pilihanTab = [['absensi','Rekap Absensi'], ...(USER.role === 'ABSENTOR' ? [] : [['hafalan','Rekap Hafalan'], ['pelanggaran','Rekap Pelanggaran']])];
+  el('pageContent').innerHTML = tombolTab('rk', tab, pilihanTab) + '<div id="rkBody">Memuat...</div>';
+  document.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => renderRekap(b.dataset.rk));
+  if (tab === 'hafalan') return rekapHafalan();
+  if (tab === 'pelanggaran') return rekapPelanggaran();
+  rekapAbsen();
+}
+function rekapAbsen() {
+  el('rkBody').innerHTML = `<div class="card no-print"><h3>Rekap absensi</h3><div class="alat">
     <select id="kJ" aria-label="Kategori"><option value="santri">Santri</option><option value="guru">Guru</option></select>
     <select id="kP" aria-label="Periode"><option value="h">Harian</option><option value="m">Mingguan</option><option value="b" selected>Bulanan</option><option value="s">Semester</option></select>
     <input type="date" id="kD" aria-label="Dari tanggal"><input type="date" id="kS" aria-label="Sampai tanggal">
@@ -790,8 +798,8 @@ function renderRekap() {
     tampil = data[el('kJ').value].filter(a => String(a.nama).toLowerCase().includes(nm) && (guru || !k || String(a.kelas) === k)).sort((a, b) => a.tanggal.localeCompare(b.tanggal));
     const jumlah = {};
     tampil.forEach(a => { const x = jumlah[a.nama + '|' + (a.kelas || '')] ||= { HADIR:0, IZIN:0, SAKIT:0, ALPA:0 }; x[a.status]++; });
-    const kepala = guru ? ['Tanggal','Nama','Masuk','Keluar','Status'] : ['Tanggal','Jam','Nama','Kelas','Sesi','Status'];
-    const isi = a => guru ? [a.tanggal, a.nama, a.masuk, a.keluar, a.status] : [a.tanggal, a.jam, a.nama, a.kelas, a.sesi, a.status];
+    const kepala = guru ? ['Tanggal','Nama','Kegiatan','Masuk','Keluar','Status'] : ['Tanggal','Jam','Nama','Kelas','Sesi','Status'];
+    const isi = a => guru ? [a.tanggal, a.nama, a.sesi, a.masuk, a.keluar, a.status] : [a.tanggal, a.jam, a.nama, a.kelas, a.sesi, a.status];
     const tabel = (h, rows) => `<div class="table-wrap"><table><thead><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${h.length}">Tidak ada data.</td></tr>`}</tbody></table></div>`;
     el('kH').innerHTML = `<div class="card"><h3>Total per ${guru ? 'guru' : 'santri'}</h3>${tabel(['Nama','Hadir','Izin','Sakit','Alpa'], Object.entries(jumlah).map(([n, x]) => [n.split('|')[0], x.HADIR, x.IZIN, x.SAKIT, x.ALPA]))}</div><div class="card"><h3>Rincian ${esc(el('kD').value)} sampai ${esc(el('kS').value)}</h3>${tabel(kepala, tampil.map(isi))}</div>`;
   };
@@ -863,10 +871,10 @@ async function renderKalender() {
   gambar();
 }
 /* ---------- REKAP HAFALAN ---------- */
-async function renderHafalan() {
+async function rekapHafalan() {
   const d = await api('ambilRekapHafalan', [TOKEN]);
   const kelas = [...new Set(d.santri.map(s => s.KELAS))].sort(), sem = semKini(), awal = sem.startsWith('Ganjil') ? '07-01' : '01-01';
-  el('pageContent').innerHTML = `<div class="card no-print"><h3>Rekap hafalan</h3><div class="alat">
+  el('rkBody').innerHTML = `<div class="card no-print"><h3>Rekap hafalan</h3><div class="alat">
     <select id="hV" aria-label="Tampilan"><option value="k">Rekap kelas</option><option value="i">Rekap individu</option></select>
     <select id="hK" aria-label="Kelas"><option value="">Semua kelas</option>${pilihan(kelas.map(esc))}</select>
     <input id="hN" placeholder="Nama santri"><input type="date" id="hD" aria-label="Dari" value="${new Date().getFullYear()}-${awal}"><input type="date" id="hS" aria-label="Sampai" value="${today()}">
@@ -888,8 +896,37 @@ async function renderHafalan() {
   };
   ['hV','hK','hN','hD','hS'].forEach(id => el(id).oninput = gambar);
   el('hX').onclick = () => unduh(rows, 'Rekap_Hafalan_' + today());
-  if (el('tB')) el('tB').onclick = async () => { if (!(el('tJ').value > 0)) return toast('Isi jumlah target.', true); toast(await api('simpanTarget', [TOKEN, { KELAS:el('tK').value, SEMESTER:sem, TARGET:el('tJ').value }])); renderHafalan(); };
+  if (el('tB')) el('tB').onclick = async () => { if (!(el('tJ').value > 0)) return toast('Isi jumlah target.', true); toast(await api('simpanTarget', [TOKEN, { KELAS:el('tK').value, SEMESTER:sem, TARGET:el('tJ').value }])); renderRekap('hafalan'); };
   gambar();
+}
+async function rekapPelanggaran() {
+  const data = await api('ambilRekapPelanggaran', [TOKEN]);
+  const kelas = [...new Set(data.map(x => x.Kelas))].sort();
+  el('rkBody').innerHTML = `<div class="card no-print"><div class="alat"><select id="pK" aria-label="Kelas"><option value="">Semua kelas</option>${pilihan(kelas.map(esc))}</select><input id="pN" placeholder="Nama santri"><input type="date" id="pD" aria-label="Dari"><input type="date" id="pS" aria-label="Sampai"><button class="btn secondary" id="pX">Unduh Excel</button><button class="btn secondary" onclick="window.print()">Cetak / PDF</button></div></div><div id="pH"></div>`;
+  let rows = [];
+  const gambar = () => {
+    const k = el('pK').value, q = el('pN').value.trim().toLowerCase(), d = el('pD').value, s = el('pS').value;
+    rows = data.filter(x => (!k || x.Kelas === k) && String(x.Nama).toLowerCase().includes(q) && (!d || x.Tanggal >= d) && (!s || x.Tanggal <= s)).sort((a, b) => a.Tanggal.localeCompare(b.Tanggal));
+    const total = {}; rows.forEach(x => { const t = total[x.Nama + '|' + x.Kelas] ||= [x.Nama, x.Kelas, 0, 0]; t[2]++; t[3] += x.Poin; });
+    const kepala = ['Tanggal','Nama','Kelas','Pelanggaran','Poin','Hukuman','Petugas'];
+    el('pH').innerHTML = `<div class="card"><h3>Total per santri</h3>${tabelData(['Nama','Kelas','Kejadian','Poin'], Object.values(total).sort((a, b) => b[3] - a[3]))}</div><div class="card"><h3>Rincian</h3>${tabelData(kepala, rows.map(x => kepala.map(c => x[c])))}</div>`;
+  };
+  ['pK','pN','pD','pS'].forEach(id => el(id).oninput = gambar);
+  el('pX').onclick = () => unduh(rows, 'Rekap_Pelanggaran_' + today());
+  gambar();
+}
+/* ---------- MENU HAFALAN (input setoran) ---------- */
+async function renderHafalan() {
+  const d = await api('ambilRekapHafalan', [TOKEN]);
+  const nama = {}; d.santri.forEach(s => nama[s.NIS] = s);
+  const baru = d.setoran.slice(-20).reverse();
+  el('pageContent').innerHTML = `<div class="card"><h3>Input hafalan</h3><form id="fHf" class="grid-2">
+    <div class="field"><label>Santri</label><select id="hfN">${d.santri.map(s => `<option value="${esc(s.NIS)}|${esc(s.KELAS)}">${esc(s.NAMA)} (${esc(s.KELAS)})</option>`).join('')}</select></div>
+    <div class="field"><label>Kitab / surat</label><input id="hfK" required></div><div class="field"><label>Batas hafalan</label><input id="hfB" placeholder="Bait / ayat"></div>
+    <div class="field"><label>Jumlah bait / ayat</label><input id="hfJ" type="number" min="0" required></div><div class="field"><label>Status</label><select id="hfS"><option>LANCAR</option><option>MURAJAAH</option><option>BELUM</option></select></div>
+    <div><button class="btn primary">Simpan hafalan</button></div></form></div>
+    <div class="card"><h3>Setoran terbaru</h3>${tabelData(['Tanggal','Nama','Materi','Jumlah','Status','Penerima'], baru.map(x => [x.TANGGAL, (nama[x.NIS] || {}).NAMA, x.KITAB_SURAT, x.JUMLAH, x.STATUS, x.PETUGAS]))}<button class="btn secondary" onclick="buka('rekap'); renderRekap('hafalan')">Lihat rekap hafalan</button></div>`;
+  el('fHf').onsubmit = async e => { e.preventDefault(); const [n, k] = el('hfN').value.split('|'); toast(await api('simpanHafalan', [TOKEN, { NIS:n, KELAS:k, KITAB_SURAT:el('hfK').value, BATAS_HAFALAN:el('hfB').value, JUMLAH:el('hfJ').value, STATUS:el('hfS').value }])); renderHafalan(); };
 }
 /* ---------- LOG AKTIVITAS ---------- */
 async function renderLog() {
@@ -945,7 +982,55 @@ function bukaLaci() {
   };
   d.showModal();
 }
-cekSesi();
+function kartuUndang() {
+  el('pageContent').insertAdjacentHTML('afterbegin', `<div class="card"><h3>Undang lewat WhatsApp</h3><form id="fU" class="grid-2">
+    <div class="field"><label for="uvH">No. HP</label><input id="uvH" type="tel" required></div>
+    <div class="field"><label for="uvR">Jenis akun</label><select id="uvR"><option value="GURU">Guru</option><option value="WALI">Wali santri</option><option value="ABSENTOR">Absentor</option></select></div>
+    <div class="field"><label for="uvK">Kelas tugas (khusus guru, boleh kosong)</label><input id="uvK"></div>
+    <div><button class="btn primary">Buat tautan</button></div></form><div id="uvHasil"></div></div>`);
+  el('fU').onsubmit = async e => {
+    e.preventDefault();
+    const tombol = e.submitter; tombol.disabled = true; el('uvHasil').textContent = 'Membuat tautan...';
+    try {
+      const x = await api('buatUndangan', [TOKEN, { NO_HP:el('uvH').value, ROLE:el('uvR').value, KELAS_TUGAS:el('uvK').value.trim() }]);
+      const link = location.origin + location.pathname + '?daftar=' + x.kode;
+      const pesan = `Assalamu'alaikum. Silakan buat akun aplikasi Pondok Pesantren Taajul Ulum lewat tautan berikut (berlaku 3 hari, sekali pakai):\n${link}`;
+      el('uvHasil').innerHTML = `<div class="alat"><a class="btn primary" target="_blank" rel="noopener" href="https://wa.me/${x.hp}?text=${encodeURIComponent(pesan)}">Kirim lewat WhatsApp</a><button class="btn secondary" type="button" id="uvSalin">Salin tautan</button></div>`;
+      el('uvSalin').onclick = () => navigator.clipboard.writeText(link).then(() => toast('Tautan disalin.'), () => prompt('Salin tautan ini:', link));
+    } catch (err) { el('uvHasil').textContent = ''; toast(err.message, true); }
+    finally { tombol.disabled = false; }
+  };
+}
+async function halamanDaftar(kode) {
+  const w = document.createElement('div');
+  w.className = 'daftar login-wrap';
+  w.innerHTML = '<div class="login-card">Memeriksa tautan...</div>';
+  document.body.appendChild(w);
+  const kotak = w.firstChild;
+  try {
+    const u = await api('cekUndangan', [kode]);
+    kotak.innerHTML = `<h3>Buat akun</h3><p>${esc(u.role === 'WALI' ? 'Wali santri' : u.role === 'GURU' ? 'Guru' : 'Absentor')}, No. HP ${esc(u.hp)}</p><form id="fD">
+      <div class="field"><label for="dN">Nama lengkap</label><input id="dN" required value="${esc(u.nama)}"></div>
+      <div class="field"><label for="dP">Kata sandi (minimal 6 karakter)</label><input id="dP" type="password" minlength="6" required autocomplete="new-password"></div>
+      <div class="field"><label for="dU">Ulangi kata sandi</label><input id="dU" type="password" minlength="6" required autocomplete="new-password"></div>
+      <button class="btn primary full">Daftar</button></form>`;
+    el('fD').onsubmit = async e => {
+      e.preventDefault();
+      if (el('dP').value !== el('dU').value) return toast('Kata sandi tidak sama.', true);
+      const b = e.submitter; b.disabled = true;
+      try {
+        const pesan = await api('daftarUndangan', [{ KODE:kode, NAMA:el('dN').value, PASSWORD:el('dP').value }]);
+        kotak.innerHTML = `<p>${esc(pesan)}</p><button class="btn primary full" id="dM">Ke halaman masuk</button>`;
+        el('dM').onclick = () => location.replace(location.pathname);
+      } catch (err) { b.disabled = false; toast(err.message, true); }
+    };
+  } catch (err) {
+    kotak.innerHTML = `<p>${esc(err.message)}</p><button class="btn secondary full" id="dM">Ke halaman masuk</button>`;
+    el('dM').onclick = () => location.replace(location.pathname);
+  }
+}
+const KODE_DAFTAR = new URLSearchParams(location.search).get('daftar');
+if (KODE_DAFTAR) halamanDaftar(KODE_DAFTAR); else cekSesi();
 </script>
 </body>
 </html>
