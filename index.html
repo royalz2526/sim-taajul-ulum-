@@ -176,7 +176,11 @@ button:disabled{cursor:not-allowed;opacity:.45}
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbx2_3_TNe3WfP9fdr72YxTo8SXcxjzAGN5jSac9dlL-k3oY0vo7MdhqB5s90Ng0NHTz/exec';
 
+/* balasan untuk halaman yang sudah ditinggalkan dibuang diam-diam */
+let HALAMAN = 0;
+document.addEventListener('click', e => { if (e.target.closest('.tab')) HALAMAN++; }, true);
 async function api(action, args = []) {
+  const asal = HALAMAN;
   if (!(await konfirmasi(action, args))) throw new Error('__batal');
   const btns = action.startsWith('simpan') ? [...document.querySelectorAll('#pageContent button')] : [];
   btns.forEach(b => b.disabled = true);
@@ -185,6 +189,7 @@ async function api(action, args = []) {
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ action: action, args: args })
   }).then(r => r.json()).then(j => {
+    if (asal !== HALAMAN && /^(ambil|dashboard|info)/.test(action) && action !== 'ambilAgenda') throw new Error('__batal');
     if (!j.ok) {
       if (/Sesi berakhir/.test(j.error) && USER) { localStorage.removeItem('tu_token'); location.reload(); }
       if (j.error && j.error.includes('GANTI_SANDI')) { wajibGantiSandi(); throw new Error('Buat kata sandi baru dulu.'); }
@@ -286,6 +291,7 @@ function initApp() {
 function buka(page, bnav) {
   stopQr();
   if (!boleh(page)) return;
+  HALAMAN++;
   document.querySelectorAll('.bnav').forEach(b => b.classList.remove('active'));
   if (bnav) bnav.classList.add('active');
   else { const x = document.querySelector(`.bnav[data-b="${page}"]`); if (x) x.classList.add('active'); }
@@ -326,7 +332,7 @@ async function renderBeranda() {
       <div class="k"><small>Guru aktif</small><strong>${d.totalGuru}</strong><span>${d.totalPrestasi} prestasi tercatat</span></div>
       <div class="k"><small>Berisiko tidak naik</small><strong>${d.berisikoTidakNaik.length}${d.berisikoTidakNaik.length === 10 ? '+' : ''}</strong><span>${d.pelanggaranAktif} hukuman berjalan</span></div></div>`;
     grafik(d);
-  } catch (e) { if (el('dashAtas')) el('dashAtas').innerHTML = `<div class="notice err">${esc(e.message)}</div>`; }
+  } catch (e) { if (e.message !== '__batal' && el('dashAtas')) el('dashAtas').innerHTML = `<div class="notice err">${esc(e.message)}</div>`; }
 }
 function grafik(d) {
   const warna = ['#0e7a53','#d9a21b','#1d5fa8','#b0362b'], nama = ['Hadir','Izin','Sakit','Alpa'];
